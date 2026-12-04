@@ -2386,6 +2386,7 @@
         cabinetProposals: [],
         activityLogs: [],
         v2SchemaReady: true, // Gracefully flips false if user hasn't run 2.0 SQL yet
+        v3ForestSchemaReady: true, // Auto-detects 3.0 forest_nodes columns; falls back cleanly to 2.0 columns + user_prefs meta mirror if SQL not yet run
 
         // Navigation & Session Telemetry
         activeTab: 'ignition', // 'ignition' | 'forest' | 'preserve' | 'cabinet' | 'capture-card' | 'settings'
@@ -2902,6 +2903,17 @@
         return `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
       }
 
+      function makeUuid() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+          const r = (Math.random() * 16) | 0;
+          const v = ch === 'x' ? r : ((r & 0x3) | 0x8);
+          return v.toString(16);
+        });
+      }
+
       function normalizeDomainLabel(tag) {
         const cleaned = String(tag || '').trim().replace(/\s+/g, '');
         return cleaned ? cleaned.slice(0, 14) : UNCLASSIFIED_LABEL;
@@ -3345,7 +3357,11 @@
       }
 
       function translateSupabaseError(status, bodyText) {
-        const msg = String(bodyText || '').toLowerCase();
+        let parsed = null;
+        try { parsed = bodyText ? JSON.parse(bodyText) : null; } catch (_) {}
+        const rawMsg = String(parsed?.message || parsed?.error_description || parsed?.error || bodyText || '').trim();
+        const rawCode = String(parsed?.code || '').trim();
+        const msg = rawMsg.toLowerCase();
         if (msg.includes('invalid login credentials') || msg.includes('invalid_grant')) {
           return '邮箱或密码不正确，请检查后再试。';
         }
@@ -3355,7 +3371,7 @@
         if (msg.includes('invalid api key') || status === 401) {
           return 'Supabase Anon Key 无效或登录已过期，请核对配置或重新登录。';
         }
-        if (msg.includes('relation') && msg.includes('does not exist')) {
+        if ((msg.includes('relation') && msg.includes('does not exist')) || rawCode === '42P01' || rawCode === 'PGRST205') {
           return '数据库尚未建表，请先在 Supabase SQL Editor 运行建表脚本。';
         }
         if (msg.includes('row-level security') || status === 403) {
@@ -3364,7 +3380,8 @@
         if (status === 0) {
           return '网络连接失败，请检查 Supabase Project URL 格式或当前手机网络。';
         }
-        return `云端请求失败 (${status})，请稍后重试。`;
+        const detail = [rawCode, rawMsg].filter(Boolean).join(' · ').slice(0, 160);
+        return detail ? `云端请求失败 (${status}): ${detail}` : `云端请求失败 (${status})，请稍后重试。`;
       }
 
       async function sbPasswordLogin(url, anonKey, email, password) {
@@ -3580,7 +3597,10 @@
         const text = await resp.text();
         if (!resp.ok) {
           setSyncStatus('error');
-          throw new Error(translateSupabaseError(resp.status, text));
+          const err = new Error(translateSupabaseError(resp.status, text));
+          err.httpStatus = resp.status;
+          err.rawBody = text;
+          throw err;
         }
 
         if (!text) return null;
@@ -3604,9 +3624,175 @@
         return all;
       }
 
+      // Strictly matches genuinely missing TABLE (never swallows column/constraint 400 errors!)
       function isMissingSchemaError(err) {
-        const msg = String(err?.message || '').toLowerCase();
-        return msg.includes('尚未建表') || msg.includes('does not exist') || msg.includes('404') || msg.includes('400') || msg.includes('pgrst');
+        const raw = `${err?.message || ''} ${err?.rawBody || ''}`.toLowerCase();
+        return raw.includes('尚未建表') ||
+          raw.includes('42p01') ||
+          raw.includes('pgrst205') ||
+          (raw.includes('relation') && raw.includes('does not exist')) ||
+          raw.includes('could not find the table');
+      }
+
+      // Matches missing optional column (1.0 -> 2.0 / 3.0 partial schema upgrades)
+      function isMissingColumnError(err) {
+        if (!err) return false;
+        const raw = `${err.message || ''} ${err.rawBody || ''}`.toLowerCase();
+        return raw.includes('pgrst204') ||
+          raw.includes('42703') ||
+          (raw.includes('schema cache') && raw.includes('column')) ||
+          (raw.includes('column') && raw.includes('does not exist'));
+      }
+
+      // Matches missing 3.0 forest_nodes columns (PGRST204 / 42703) or legacy 2.0 status check constraint (23514)
+      function isV3ForestSchemaError(err) {
+        if (!err) return false;
+        if (isMissingColumnError(err)) return true;
+        const raw = `${err.message || ''} ${err.rawBody || ''}`.toLowerCase();
+        if (raw.includes('23514')) return true;
+        if (raw.includes('check constraint') && raw.includes('status')) return true;
+        return false;
+      }
+
+      const FOREST_V2_COLUMNS = [
+        'id', 'user_id', 'tree_label', 'is_meta', 'parent_id', 'parallel_group',
+        'short_title', 'short_title_ai_draft', 'raw_problem', 'refined_problem',
+        'analysis_history', 'next_micro_step', 'status', 'pos_x', 'pos_y',
+        'last_touched_at', 'created_at', 'updated_at'
+      ];
+      const FOREST_V3_EXTRA_COLUMNS = [
+        'node_kind', 'problem_mode', 'is_archived', 'is_frozen', 'is_refuted', 'clear_spec', 'ai_schedule'
+      ];
+      const FOREST_V3_COLUMNS = [...FOREST_V2_COLUMNS, ...FOREST_V3_EXTRA_COLUMNS];
+
+      function toLegacyV2Status(status) {
+        const s = normalizeForestStatus(status);
+        if (s === 'doing') return 'active';
+        if (s === 'done') return 'solved';
+        return 'fuzzy';
+      }
+
+      function sanitizeForestRowForCloud(row, useV3) {
+        const norm = normalizeForestNodeV3(row);
+        const allow = useV3 ? FOREST_V3_COLUMNS : FOREST_V2_COLUMNS;
+        const out = {};
+        for (const k of allow) {
+          if (norm[k] !== undefined) out[k] = norm[k];
+        }
+        if (!useV3) {
+          out.status = toLegacyV2Status(norm.status);
+        }
+        return out;
+      }
+
+      function sanitizeForestPatchForCloud(patch, useV3) {
+        const allow = new Set(useV3 ? FOREST_V3_COLUMNS : FOREST_V2_COLUMNS);
+        const out = {};
+        for (const [k, v] of Object.entries(patch || {})) {
+          if (!allow.has(k) || v === undefined) continue;
+          if (k === 'status') {
+            out.status = useV3 ? normalizeForestStatus(v) : toLegacyV2Status(v);
+          } else {
+            out[k] = v;
+          }
+        }
+        return out;
+      }
+
+      function extractV3ForestMeta(nodeObj) {
+        const n = normalizeForestNodeV3(nodeObj);
+        return {
+          node_kind: n.node_kind,
+          problem_mode: n.problem_mode,
+          is_archived: n.is_archived,
+          is_frozen: n.is_frozen,
+          is_refuted: n.is_refuted,
+          clear_spec: n.clear_spec,
+          ai_schedule: n.ai_schedule
+        };
+      }
+
+      async function mirrorV3ForestMetaToPrefs(nodeId, sourceObj) {
+        if (!nodeId) return;
+        const live = state.forestNodes.find(n => n.id === nodeId) || sourceObj;
+        if (!live) return;
+        const prevMap = (state.prefs.ignition_cache && typeof state.prefs.ignition_cache.forest_v3_meta === 'object')
+          ? state.prefs.ignition_cache.forest_v3_meta
+          : {};
+        state.prefs.ignition_cache = {
+          ...(state.prefs.ignition_cache || {}),
+          forest_v3_meta: {
+            ...prevMap,
+            [nodeId]: extractV3ForestMeta(live)
+          }
+        };
+        persistUserCache();
+        try {
+          await savePrefsWithFallback();
+        } catch (err) {
+          console.warn('[v3 forest meta mirror]', err);
+        }
+      }
+
+      let v3FallbackToastShown = false;
+      function notifyV3FallbackOnce() {
+        if (v3FallbackToastShown) return;
+        v3FallbackToastShown = true;
+        showToast('已以 2.0 兼容模式同步云端（建议在 Supabase 运行 3.0 迁移 SQL 启用原生列）', 4800);
+      }
+
+      async function upsertForestNodeCloud(row) {
+        if (state.v3ForestSchemaReady) {
+          try {
+            await sbRest('forest_nodes?on_conflict=id', {
+              method: 'POST',
+              headers: { 'Prefer': 'resolution=merge-duplicates' },
+              body: sanitizeForestRowForCloud(row, true)
+            });
+            return;
+          } catch (err) {
+            if (!isV3ForestSchemaError(err)) throw err;
+            state.v3ForestSchemaReady = false;
+            notifyV3FallbackOnce();
+          }
+        }
+        await sbRest('forest_nodes?on_conflict=id', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates' },
+          body: sanitizeForestRowForCloud(row, false)
+        });
+        await mirrorV3ForestMetaToPrefs(row.id, row);
+      }
+
+      async function patchForestNodeCloud(nodeId, patch) {
+        if (state.v3ForestSchemaReady) {
+          try {
+            const cleanV3 = sanitizeForestPatchForCloud(patch, true);
+            if (Object.keys(cleanV3).length > 0) {
+              await sbRest(`forest_nodes?id=eq.${encodeURIComponent(nodeId)}`, {
+                method: 'PATCH',
+                body: cleanV3
+              });
+            }
+            return;
+          } catch (err) {
+            if (!isV3ForestSchemaError(err)) throw err;
+            state.v3ForestSchemaReady = false;
+            notifyV3FallbackOnce();
+          }
+        }
+        const cleanV2 = sanitizeForestPatchForCloud(patch, false);
+        const hasV2RealFields = Object.keys(cleanV2).some(k => k !== 'updated_at');
+        if (hasV2RealFields) {
+          await sbRest(`forest_nodes?id=eq.${encodeURIComponent(nodeId)}`, {
+            method: 'PATCH',
+            body: cleanV2
+          });
+        }
+        const touchesV3 = FOREST_V3_EXTRA_COLUMNS.some(k => Object.prototype.hasOwnProperty.call(patch || {}, k));
+        if (touchesV3) {
+          await mirrorV3ForestMetaToPrefs(nodeId, patch);
+        }
       }
 
       async function fetchOptionalV2Table(query, fallback = []) {
@@ -3638,7 +3824,6 @@
 
         state.cards = Array.isArray(cardsData) ? cardsData : [];
         state.activityLogs = Array.isArray(logsData) ? logsData : [];
-        if (forestRes.ok) state.forestNodes = forestRes.rows.map(normalizeForestNodeV3);
         if (anchorsRes.ok) state.desireAnchors = anchorsRes.rows;
         if (proposalsRes.ok) state.cabinetProposals = proposalsRes.rows;
 
@@ -3657,6 +3842,53 @@
           applyTheme(state.prefs.theme);
         } else {
           enqueueSyncOp({ type: 'save_prefs' });
+        }
+
+        if (forestRes.ok) {
+          const v3MetaMap = (state.prefs.ignition_cache && typeof state.prefs.ignition_cache.forest_v3_meta === 'object')
+            ? { ...state.prefs.ignition_cache.forest_v3_meta }
+            : {};
+          if (forestRes.rows.length > 0) {
+            state.v3ForestSchemaReady = Object.prototype.hasOwnProperty.call(forestRes.rows[0], 'node_kind');
+          }
+          const backfillOps = [];
+          let metaMapMutated = false;
+          state.forestNodes = forestRes.rows.map(row => {
+            const hasNativeV3 = Object.prototype.hasOwnProperty.call(row, 'node_kind');
+            const cachedMeta = v3MetaMap[row.id] || null;
+            if (!hasNativeV3 && cachedMeta) {
+              return normalizeForestNodeV3({ ...row, ...cachedMeta });
+            }
+            if (hasNativeV3 && cachedMeta) {
+              // One-time automatic backfill when user upgrades DB from 2.0 -> 3.0
+              const isUntouchedDefault =
+                row.node_kind === 'problem' &&
+                row.problem_mode === 'fuzzy' &&
+                !row.is_archived &&
+                !row.is_frozen &&
+                !row.is_refuted &&
+                (!row.clear_spec || Object.keys(row.clear_spec).length === 0) &&
+                (!row.ai_schedule || Object.keys(row.ai_schedule).length === 0);
+              delete v3MetaMap[row.id];
+              metaMapMutated = true;
+              if (isUntouchedDefault) {
+                const merged = normalizeForestNodeV3({ ...row, ...cachedMeta });
+                backfillOps.push({ id: row.id, patch: extractV3ForestMeta(merged) });
+                return merged;
+              }
+            }
+            return normalizeForestNodeV3(row);
+          });
+          if (backfillOps.length > 0) {
+            backfillOps.forEach(item => enqueueSyncOp({ type: 'patch_table', table: 'forest_nodes', id: item.id, patch: item.patch }));
+          }
+          if (metaMapMutated) {
+            state.prefs.ignition_cache = {
+              ...(state.prefs.ignition_cache || {}),
+              forest_v3_meta: v3MetaMap
+            };
+            enqueueSyncOp({ type: 'save_prefs' });
+          }
         }
 
         await seedMetaZeroKnowledge({ manual: false });
@@ -3695,17 +3927,22 @@
       async function upsertV2RowDirect(table, row) {
         if (!state.session?.access_token) return false;
         try {
-          await sbRest(`${table}?on_conflict=id`, {
-            method: 'POST',
-            headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
-            body: row
-          });
+          if (table === 'forest_nodes') {
+            await upsertForestNodeCloud(row);
+          } else {
+            await sbRest(`${table}?on_conflict=id`, {
+              method: 'POST',
+              headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+              body: row
+            });
+          }
           return true;
         } catch (err) {
           if (isMissingSchemaError(err)) {
             state.v2SchemaReady = false;
             return false;
           }
+          console.error('[Supabase Direct Upsert Error]', table, err);
           enqueueSyncOp({ type: 'upsert_table', table, row });
           return false;
         }
@@ -3733,7 +3970,7 @@
 
           if (!metaRoot) {
             const rootRow = normalizeForestNodeV3({
-              id: crypto.randomUUID ? crypto.randomUUID() : makeClientId(),
+              id: makeUuid(),
               user_id: uid,
               tree_label: META_ZERO_SEED.root.tree_label,
               is_meta: true,
@@ -3773,7 +4010,7 @@
               raw_problem: META_ZERO_SEED.root.raw_problem,
               refined_problem: null,
               next_micro_step: META_ZERO_SEED.root.next_micro_step,
-              status: 'active',
+              status: 'doing',
               pos_x: META_ZERO_SEED.root.pos_x,
               pos_y: META_ZERO_SEED.root.pos_y,
               updated_at: nowIso
@@ -3793,7 +4030,7 @@
               const dup = existingKids.some(k => k.short_title === pillar.short_title);
               if (dup) continue;
               const childRow = normalizeForestNodeV3({
-                id: crypto.randomUUID ? crypto.randomUUID() : makeClientId(),
+                id: makeUuid(),
                 user_id: uid,
                 tree_label: metaRoot.tree_label || META_ZERO_SEED.root.tree_label,
                 is_meta: false,
@@ -3833,7 +4070,7 @@
           const legacyAnchorText = '在这套系统运转下，我会持续变好，并有能力逐一拿下所有想解决的人生课题。';
           if (!metaAnchor) {
             const ancRow = {
-              id: crypto.randomUUID ? crypto.randomUUID() : makeClientId(),
+              id: makeUuid(),
               user_id: uid,
               raw_text: META_ZERO_SEED.anchor.raw_text,
               polished_text: null,
@@ -3941,7 +4178,7 @@
             body: fullBody
           });
         } catch (err) {
-          if (isMissingSchemaError(err)) {
+          if (isMissingSchemaError(err) || isMissingColumnError(err)) {
             state.v2SchemaReady = false;
             await sbRest('user_prefs?on_conflict=user_id', {
               method: 'POST',
@@ -3967,7 +4204,7 @@
             body: rows.length === 1 ? rows[0] : rows
           });
         } catch (err) {
-          if (isMissingSchemaError(err)) {
+          if (isMissingSchemaError(err) || isMissingColumnError(err)) {
             state.v2SchemaReady = false;
             const downgraded = rows.map(r => ({
               user_id: r.user_id,
@@ -4015,11 +4252,15 @@
               });
             } else if (op.type === 'upsert_table') {
               try {
-                await sbRest(`${op.table}?on_conflict=id`, {
-                  method: 'POST',
-                  headers: { 'Prefer': 'resolution=merge-duplicates' },
-                  body: op.row
-                });
+                if (op.table === 'forest_nodes') {
+                  await upsertForestNodeCloud(op.row);
+                } else {
+                  await sbRest(`${op.table}?on_conflict=id`, {
+                    method: 'POST',
+                    headers: { 'Prefer': 'resolution=merge-duplicates' },
+                    body: op.row
+                  });
+                }
               } catch (err) {
                 if (isMissingSchemaError(err)) {
                   state.v2SchemaReady = false;
@@ -4029,10 +4270,14 @@
               }
             } else if (op.type === 'patch_table') {
               try {
-                await sbRest(`${op.table}?id=eq.${encodeURIComponent(op.id)}`, {
-                  method: 'PATCH',
-                  body: op.patch
-                });
+                if (op.table === 'forest_nodes') {
+                  await patchForestNodeCloud(op.id, op.patch);
+                } else {
+                  await sbRest(`${op.table}?id=eq.${encodeURIComponent(op.id)}`, {
+                    method: 'PATCH',
+                    body: op.patch
+                  });
+                }
               } catch (err) {
                 if (isMissingSchemaError(err)) {
                   state.v2SchemaReady = false;
@@ -4084,8 +4329,12 @@
             persistUserCache();
           }
           setSyncStatus('ok');
-        } catch (_) {
+        } catch (err) {
+          console.error('[Supabase Sync Queue Error]', err);
           setSyncStatus('error');
+          if (err?.message) {
+            showToast(err.message, 4500);
+          }
         } finally {
           state.syncFlushing = false;
         }
@@ -4157,7 +4406,7 @@
           ? 'fuzzy'
           : (fields.problem_mode === 'clear' ? 'clear' : 'fuzzy');
         const node = normalizeForestNodeV3({
-          id: crypto.randomUUID ? crypto.randomUUID() : makeClientId(),
+          id: makeUuid(),
           user_id: currentUserId(),
           tree_label: String(fields.tree_label || '问题森林').trim() || '问题森林',
           is_meta: Boolean(fields.is_meta),
@@ -4239,6 +4488,12 @@
         state.desireAnchors.forEach(a => {
           if (a.linked_node_id === nodeId) a.linked_node_id = null;
         });
+        if (state.prefs.ignition_cache?.forest_v3_meta && Object.prototype.hasOwnProperty.call(state.prefs.ignition_cache.forest_v3_meta, nodeId)) {
+          const nextMap = { ...state.prefs.ignition_cache.forest_v3_meta };
+          delete nextMap[nodeId];
+          state.prefs.ignition_cache = { ...state.prefs.ignition_cache, forest_v3_meta: nextMap };
+          enqueueSyncOp({ type: 'save_prefs' });
+        }
         persistUserCache();
         enqueueSyncOp({ type: 'delete_table', table: 'forest_nodes', id: nodeId });
       }
@@ -4246,7 +4501,7 @@
       function createDesireAnchorOptimistic(fields) {
         const nowIso = new Date().toISOString();
         const anchor = {
-          id: crypto.randomUUID ? crypto.randomUUID() : makeClientId(),
+          id: makeUuid(),
           user_id: currentUserId(),
           raw_text: String(fields.raw_text || '').trim(),
           polished_text: fields.polished_text || null,
@@ -4286,7 +4541,7 @@
       function createCabinetProposalOptimistic(fields) {
         const nowIso = new Date().toISOString();
         const prop = {
-          id: crypto.randomUUID ? crypto.randomUUID() : makeClientId(),
+          id: makeUuid(),
           user_id: currentUserId(),
           proposal_type: fields.proposal_type || 'card_to_forest',
           source_refs: Array.isArray(fields.source_refs) ? fields.source_refs : [],
@@ -4330,7 +4585,7 @@
             body
           });
         } catch (err) {
-          if (isMissingSchemaError(err) && Object.prototype.hasOwnProperty.call(body, 'source_forest_node_id')) {
+          if ((isMissingSchemaError(err) || isMissingColumnError(err)) && Object.prototype.hasOwnProperty.call(body, 'source_forest_node_id')) {
             const fallbackBody = { ...body };
             delete fallbackBody.source_forest_node_id;
             rows = await sbRest('cards', {
@@ -14401,7 +14656,11 @@ ${domainRule}
                 <div class="inline-notice sage" style="margin-bottom:10px;">
                   云端新表尚未初始化，目前森林与渴望数据已安全暂存在本机；到 Supabase 运行迁移 SQL 后即可自动上云。
                 </div>
-              ` : ''}
+              ` : (!state.v3ForestSchemaReady ? `
+                <div class="inline-notice sage" style="margin-bottom:10px;">
+                  当前问题森林正以 2.0 兼容模式正常同步云端（所有新问题与 3.0 属性均已安全上云）。在 Supabase 运行 3.0 迁移 SQL 并执行 <code>notify pgrst, 'reload schema';</code> 后将自动切回原生 3.0 列。
+                </div>
+              ` : '')}
 
               <div class="seg-bar" style="margin-bottom:12px;" role="tablist">
                 <button type="button" class="seg-btn ${state.lab.range === '7d' ? 'active' : ''}" data-lab-range="7d">近 7 天</button>
