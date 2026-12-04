@@ -35,7 +35,7 @@
       --terra-border: rgba(181, 114, 84, 0.24);
       --shadow-sm: 0 2px 10px rgba(38, 36, 34, 0.04);
       --shadow-md: 0 10px 30px rgba(38, 36, 34, 0.08);
-      --backdrop: rgba(22, 21, 19, 0.42);
+      --backdrop: rgba(20, 19, 17, 0.54);
       --radius-sm: 12px;
       --radius-md: 16px;
       --radius-lg: 22px;
@@ -65,7 +65,7 @@
       --terra-border: rgba(212, 145, 114, 0.28);
       --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
       --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.45);
-      --backdrop: rgba(0, 0, 0, 0.62);
+      --backdrop: rgba(0, 0, 0, 0.72);
     }
 
     /* =====================================================================
@@ -1221,9 +1221,9 @@
     .forest-canvas-shell {
       position: relative;
       width: 100%;
-      height: 62vh;
-      min-height: 400px;
-      max-height: 760px;
+      height: clamp(320px, calc(100dvh - 340px), 680px);
+      min-height: 300px;
+      max-height: 720px;
       border-radius: var(--radius-lg);
       border: 1px solid var(--border);
       background-color: var(--surface-subtle);
@@ -1311,16 +1311,52 @@
 
     .forest-canvas-controls {
       position: absolute;
-      right: 12px;
-      bottom: 12px;
+      right: 10px;
+      top: 10px;
       z-index: 6;
       display: flex;
-      gap: 6px;
+      gap: 4px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 4px;
       box-shadow: var(--shadow-sm);
+    }
+
+    @keyframes pulseNodeFocus {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(74, 107, 89, 0.38); border-color: var(--sage); }
+      50% { box-shadow: 0 0 0 7px rgba(74, 107, 89, 0.14); border-color: var(--sage); }
+    }
+
+    .forest-node-card.focus-highlight,
+    .forest-list-node.focus-highlight {
+      border-color: var(--sage) !important;
+      animation: pulseNodeFocus 1.1s ease-in-out 3;
+    }
+
+    .clear-step-edit-input {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--sage);
+      background: var(--surface);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .clear-step-text.editable {
+      cursor: text;
+      border-radius: 6px;
+      padding: 1px 4px;
+      margin: -1px -4px;
+      transition: background 0.14s ease;
+    }
+
+    .clear-step-text.editable:hover {
+      background: var(--surface-soft);
     }
 
     .forest-list-node {
@@ -1638,6 +1674,40 @@
       grid-template-columns: 1fr 1fr;
       gap: 12px;
       padding-top: 4px;
+    }
+
+    .rating-grid.sticky-rating {
+      position: sticky;
+      bottom: calc(var(--safe-bottom) + 68px);
+      z-index: 16;
+      padding: 10px 0 6px;
+      margin: 0 -2px;
+      background: linear-gradient(to bottom, rgba(248, 246, 241, 0), var(--bg) 28%);
+    }
+
+    html.dark .rating-grid.sticky-rating {
+      background: linear-gradient(to bottom, rgba(22, 21, 19, 0), var(--bg) 28%);
+    }
+
+    .ai-mini-prompt-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      min-height: 24px;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .ai-mini-prompt-toggle.has-val,
+    .ai-mini-prompt-toggle:hover {
+      color: var(--sage);
+      border-color: var(--sage-border);
+      background: var(--sage-soft);
     }
 
     .lock-badge {
@@ -2067,21 +2137,22 @@
 
     .toast-wrap {
       position: fixed;
-      top: calc(var(--safe-top) + 16px);
+      bottom: calc(var(--safe-bottom) + 74px);
       left: 50%;
-      transform: translateX(-50%);
+      transform: translate(-50%, 8px);
       z-index: 60;
-      width: 90%;
-      max-width: 400px;
+      width: 92%;
+      max-width: 420px;
       display: flex;
       justify-content: center;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
     .toast-wrap.show {
       opacity: 1;
+      transform: translate(-50%, 0);
     }
 
     .toast-pill {
@@ -2089,12 +2160,34 @@
       color: var(--bg);
       font-size: 13px;
       font-weight: 500;
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-radius: 16px;
       box-shadow: var(--shadow-md);
-      text-align: center;
+      text-align: left;
       max-width: 100%;
       word-break: break-word;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .toast-action-btn {
+      flex-shrink: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #A7D7BC;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    html.dark .toast-action-btn {
+      color: var(--sage);
+      background: rgba(0, 0, 0, 0.14);
     }
   </style>
 </head>
@@ -2449,6 +2542,8 @@
           activeTestLoading: false,
           activeTestTriggered: false,
           activeTestExtraPrompt: '',
+          activeTestExtraOpen: false,
+          backExtraOpen: false,
           scaffoldQuestions: null,
           scaffoldLoading: false,
           scaffoldTriggered: false,
@@ -2508,7 +2603,8 @@
         // Unified Problem Forest 3.0 State (All Top-2 | Fuzzy Trees | Clear Linear Cards)
         forest: {
           tab: 'all', // 'all' | 'fuzzy' | 'clear'
-          viewMode: window.innerWidth >= 768 ? 'canvas' : 'list', // 'canvas' | 'list'
+          viewMode: window.innerWidth >= 640 ? 'canvas' : 'list', // Mobile default list, desktop default canvas
+          viewModeUserPicked: false,
           viewMenuOpen: false,
           selectedRootId: null,
           pickerOpen: false,
@@ -2517,6 +2613,8 @@
           panX: 40,
           panY: 40,
           scale: 1,
+          highlightNodeId: null,
+          highlightUntil: 0,
           // Action Recommender State (All Problems View)
           recPanelOpen: false,
           recMood: 'focus', // 'quick' | 'focus' | 'think'
@@ -2793,13 +2891,45 @@
       }
 
       let toastTimer = null;
-      function showToast(message, duration = 2800) {
+      function showToast(message, duration = 2800, action = null) {
         const wrap = document.getElementById('toast-wrap');
         const pill = document.getElementById('toast-pill');
-        pill.textContent = message;
+        pill.innerHTML = '';
+        const msgSpan = document.createElement('span');
+        msgSpan.style.flex = '1';
+        msgSpan.textContent = message;
+        pill.appendChild(msgSpan);
+        if (action && action.label && typeof action.onClick === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'toast-action-btn';
+          btn.textContent = action.label;
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            wrap.classList.remove('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            action.onClick();
+          };
+          pill.appendChild(btn);
+        }
         wrap.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => wrap.classList.remove('show'), duration);
+      }
+
+      const modalReturnStack = [];
+
+      function pushModalReturn(fn) {
+        if (typeof fn === 'function') modalReturnStack.push(fn);
+      }
+
+      function clearModalStack() {
+        modalReturnStack.length = 0;
+      }
+
+      function isModalOpen() {
+        const root = document.getElementById('modal-root');
+        return Boolean(root && !root.classList.contains('hidden'));
       }
 
       function openModal(html) {
@@ -2812,10 +2942,58 @@
       }
 
       function closeModal() {
+        clearModalStack();
         const root = document.getElementById('modal-root');
         root.classList.add('hidden');
         document.getElementById('modal-sheet').innerHTML = '';
         document.body.classList.remove('modal-open');
+      }
+
+      function closeCurrentModal() {
+        if (modalReturnStack.length > 0) {
+          const reopenPrev = modalReturnStack.pop();
+          try {
+            reopenPrev();
+            return;
+          } catch (_) {
+            // Fall through to full close if parent no longer exists
+          }
+        }
+        closeModal();
+      }
+
+      function openInlineInputModal({ title = '输入内容', label = '', placeholder = '', initialValue = '', confirmText = '确认', multiline = false, onConfirm }) {
+        openModal(`
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3 style="margin:0;font-size:16px;font-weight:600;">${esc(title)}</h3>
+              <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+            </div>
+            <div>
+              ${label ? `<label class="field-label" for="m-inline-input">${esc(label)}</label>` : ''}
+              ${multiline
+                ? `<textarea id="m-inline-input" class="textarea" rows="3" placeholder="${esc(placeholder)}">${esc(initialValue)}</textarea>`
+                : `<input id="m-inline-input" class="input" type="text" value="${esc(initialValue)}" placeholder="${esc(placeholder)}" />`
+              }
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;">
+              <button type="button" class="btn btn-soft btn-sm" id="m-inline-cancel">取消</button>
+              <button type="button" class="btn btn-primary btn-sm" id="m-inline-ok">${esc(confirmText)}</button>
+            </div>
+          </div>
+        `);
+        const inp = document.getElementById('m-inline-input');
+        const submit = () => {
+          const val = (inp?.value || '').trim();
+          if (typeof onConfirm === 'function') onConfirm(val);
+        };
+        document.getElementById('m-close').onclick = closeCurrentModal;
+        document.getElementById('m-inline-cancel').onclick = closeCurrentModal;
+        document.getElementById('m-inline-ok').onclick = submit;
+        if (!multiline && inp) {
+          inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
+        }
+        setTimeout(() => { inp?.focus(); inp?.select?.(); }, 50);
       }
 
       function esc(str) {
@@ -3339,6 +3517,8 @@
         state.review.activeTestLoading = false;
         state.review.activeTestTriggered = false;
         state.review.activeTestExtraPrompt = '';
+        state.review.activeTestExtraOpen = false;
+        state.review.backExtraOpen = false;
         state.review.scaffoldQuestions = null;
         state.review.scaffoldLoading = false;
         state.review.scaffoldTriggered = false;
@@ -4362,7 +4542,8 @@
         return {
           steps,
           done_criteria: String(obj.done_criteria || '').trim(),
-          resume_note: String(obj.resume_note || '').trim()
+          resume_note: String(obj.resume_note || '').trim(),
+          ai_drafted: Boolean(obj.ai_drafted)
         };
       }
 
@@ -6079,12 +6260,21 @@ ${domainRule}
             patch.clear_spec = {
               ...normalizeClearSpec(latest.clear_spec),
               steps: rawSteps.map((txt, idx) => ({ id: `st_${idx}_${Date.now().toString(36)}`, text: txt, done: false })),
-              done_criteria: latest.clear_spec?.done_criteria || String(res.done_criteria || '').trim().slice(0, 48)
+              done_criteria: latest.clear_spec?.done_criteria || String(res.done_criteria || '').trim().slice(0, 48),
+              ai_drafted: rawSteps.length > 0
             };
           }
           const updated = updateForestNodeOptimistic(latest.id, patch);
           trackActivity('cabinet', 'ai_trigger', latest.id, { feature: 'forest_prefill', ok: true, mode: effMode }, Date.now() - t0);
           if (state.activeTab === 'forest') renderForestTab();
+          if (updated && effMode === 'clear' && !userForcedMode && !isModalOpen()) {
+            const stepCnt = updated.clear_spec?.steps?.length || 0;
+            showToast(
+              `已为「${updated.short_title.slice(0, 10)}」整理为执行卡${stepCnt ? `（${stepCnt} 步）` : ''}`,
+              4500,
+              { label: '去看看 ›', onClick: () => openForestNodeDrawer(updated) }
+            );
+          }
           return updated;
         } catch (err) {
           trackActivity('cabinet', 'ai_trigger', node.id, { feature: 'forest_prefill', ok: false, error: err.message }, Date.now() - t0);
@@ -6740,6 +6930,7 @@ ${domainRule}
                     <button type="button" class="seg-btn active" data-pres-sub="review">今日复习</button>
                     <button type="button" class="seg-btn" data-pres-sub="library">卡片库</button>
                   </div>
+                  <button type="button" class="btn btn-primary btn-xs" id="btn-preserve-new-card" style="flex-shrink:0;min-height:36px;padding:0 12px;">+ 记卡</button>
                 </div>
                 <div id="view-review" style="flex:1;display:flex;flex-direction:column;"></div>
                 <div id="view-library" class="hidden" style="flex:1;display:flex;flex-direction:column;"></div>
@@ -6769,7 +6960,7 @@ ${domainRule}
                 <button type="button" class="nav-item" data-tab="forest">${ICONS.forest}<span>问题森林</span></button>
                 <button type="button" class="nav-item" data-tab="preserve">${ICONS.review}<span>日积月累</span></button>
                 <button type="button" class="nav-item" data-tab="cabinet">
-                  ${ICONS.cabinet}<span>内阁大议</span>
+                  ${ICONS.cabinet}<span>灵感联结</span>
                   <span id="nav-cabinet-dot" class="nav-badge-dot hidden"></span>
                 </button>
                 <button type="button" class="nav-item" data-tab="settings">${ICONS.settings}<span>设置</span></button>
@@ -6783,6 +6974,10 @@ ${domainRule}
           appMain.querySelectorAll('[data-pres-sub]').forEach(btn => {
             btn.addEventListener('click', () => switchPreserveSubTab(btn.getAttribute('data-pres-sub')));
           });
+          const presNewCardBtn = document.getElementById('btn-preserve-new-card');
+          if (presNewCardBtn) {
+            presNewCardBtn.addEventListener('click', () => switchTab('capture-card'));
+          }
           document.getElementById('btn-capture-fab').addEventListener('click', () => {
             switchTab('capture-card');
           });
@@ -6948,13 +7143,10 @@ ${domainRule}
           btn.classList.toggle('active', btn.getAttribute('data-tab') === navActiveTab);
         });
 
-        // Only show floating quick card capture FAB inside 日积月累 (Ignition & Problem Forest stay ultra-clean)
+        // Keep floating FAB hidden so it NEVER blocks primary buttons (capture moved to header '+ 记卡')
         const fab = document.getElementById('btn-capture-fab');
         if (fab) {
-          const showFab = tab === 'preserve';
-          fab.classList.toggle('hidden', !showFab);
-          fab.setAttribute('aria-label', '记卡片');
-          fab.setAttribute('title', '记卡片');
+          fab.classList.add('hidden');
         }
 
         window.scrollTo(0, 0);
@@ -7375,7 +7567,7 @@ ${domainRule}
                 ${ICONS.refresh}<span>换个例子</span>
               </button>
               <button type="button" class="btn btn-primary btn-sm" id="btn-quote-exp-card">
-                ${ICONS.edit}<span>延伸记成保鲜卡</span>
+                ${ICONS.edit}<span>延伸记成卡片</span>
               </button>
             </div>
           </div>
@@ -7662,7 +7854,7 @@ ${domainRule}
             <div class="ignition-quote-bar" id="ign-quote-bar">
               <button type="button" class="ignition-quote-main" id="btn-ign-quote-text" title="点击看 AI 简单解释与举例">
                 <p class="ignition-quote-text" id="ign-quote-text">「${esc(activeQuote.quote)}」</p>
-                <div class="ignition-quote-src" id="ign-quote-src">—— ${esc(activeQuote.source)} <span style="opacity:0.75;margin-left:4px;">· 点此听解</span></div>
+                <div class="ignition-quote-src" id="ign-quote-src">—— ${esc(activeQuote.source)} <span style="opacity:0.75;margin-left:4px;">· 点此解读</span></div>
               </button>
               <div class="ignition-quote-actions">
                 <button type="button" class="ignition-quote-btn" id="btn-ign-quote-card" title="延伸记卡">
@@ -7713,6 +7905,10 @@ ${domainRule}
         pickerSlot.querySelectorAll('[data-ign-root]').forEach(btn => {
           btn.onclick = () => {
             const rid = btn.getAttribute('data-ign-root');
+            if (rid === state.ignition.selectedRootId) {
+              setIgnPickerOpen(false);
+              return;
+            }
             state.ignition.selectedRootId = rid;
             state.ignition.isAiRecommended = (rid === state.ignition.recommendedRootId);
             state.ignition.pickerOpen = false;
@@ -7797,7 +7993,7 @@ ${domainRule}
         const emptyDesireBtn = document.getElementById('btn-ign-empty-desire');
         if (emptyDesireBtn) emptyDesireBtn.onclick = openDesireForActiveRoot;
 
-        // Clicking "下一个问题" jumps strictly to 问题森林 -> 模糊问题 -> 树结构展示 (canvas) WITHOUT opening any node drawer!
+        // Clicking "下一个问题" jumps to 问题森林 -> 模糊问题 (respects mobile/desktop viewMode, NO auto drawer) + 3s visual highlight on exact target node!
         const nextTreeBtn = document.getElementById('btn-ign-next-tree');
         if (nextTreeBtn && activeRoot) {
           nextTreeBtn.onclick = () => {
@@ -7806,15 +8002,34 @@ ${domainRule}
               root_id: activeRoot.id
             });
             recordIgnitionFollowupIfRecent('forest', 'step_click');
+            const sub = getForestSubtreeNodes(activeRoot.id);
+            const nextLineText = String(activeBrief?.lines?.[2]?.text || '');
+            const nonRootProbs = sub.filter(n => n.id !== activeRoot.id && n.node_kind !== 'observation' && !n.is_frozen);
+            const matchedByTitle = nonRootProbs.find(n => n.short_title && nextLineText.includes(n.short_title));
+            const targetFocusNode = matchedByTitle
+              || nonRootProbs.find(n => normalizeForestStatus(n.status) === 'doing')
+              || nonRootProbs.find(n => normalizeForestStatus(n.status) === 'todo')
+              || activeRoot;
+
             state.forest.tab = 'fuzzy';
-            state.forest.viewMode = 'canvas';
+            if (!state.forest.viewModeUserPicked) {
+              state.forest.viewMode = window.innerWidth >= 640 ? 'canvas' : 'list';
+            }
             state.forest.selectedRootId = activeRoot.id;
             state.forest.pickerOpen = false;
             state.forest.viewMenuOpen = false;
+            state.forest.highlightNodeId = targetFocusNode.id;
+            state.forest.highlightUntil = Date.now() + 3600;
             switchTab('forest');
-            const sub = getForestSubtreeNodes(activeRoot.id);
-            centerForestViewport(sub);
-            renderForestTab();
+            if (state.forest.viewMode === 'canvas') {
+              requestAnimationFrame(() => {
+                centerForestViewport(sub, targetFocusNode.id);
+                const vp = document.getElementById('forest-viewport');
+                const zl = document.getElementById('fc-zoom-label');
+                if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
+                if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
+              });
+            }
           };
         }
 
@@ -7957,6 +8172,13 @@ ${domainRule}
         const titleTxt = targetRoot
           ? `编辑「${targetRoot.short_title.slice(0, 14)}」渴望来源`
           : '编辑渴望来源';
+        const coverKey = targetRoot?.id || '__none__';
+        const coverIdx = boundAnchors.length > 0
+          ? (((Number(state.forest.coverIndexByTree[coverKey]) || 0) % boundAnchors.length) + boundAnchors.length) % boundAnchors.length
+          : 0;
+        const activeAnchorId = (state.activeTab === 'ignition' && state.ignition.currentAnchorId && boundAnchors.some(a => a.id === state.ignition.currentAnchorId))
+          ? state.ignition.currentAnchorId
+          : (boundAnchors[coverIdx]?.id || boundAnchors[0]?.id || null);
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
@@ -7969,6 +8191,7 @@ ${domainRule}
               <div style="display:flex;flex-direction:column;gap:8px;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
                 ${boundAnchors.map(a => {
                   const isEd = editingAnchorId === a.id;
+                  const isActiveAnchor = a.id === activeAnchorId;
                   const txt = (a.use_polished && a.polished_text) ? a.polished_text : a.raw_text;
                   if (isEd) {
                     return `
@@ -7982,12 +8205,17 @@ ${domainRule}
                     `;
                   }
                   return `
-                    <div class="card-soft" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+                    <div class="card-soft" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;${isActiveAnchor ? 'border:1px solid var(--sage-border);background:var(--sage-soft);' : ''}">
                       <p style="margin:0;font-size:13.5px;line-height:1.58;color:var(--ink);white-space:pre-wrap;">${esc(txt)}</p>
-                      <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
-                        <button type="button" class="btn-ghost btn-xs" data-des-pin="${esc(a.id)}">设为当前</button>
-                        <button type="button" class="btn-ghost btn-xs" data-des-edit="${esc(a.id)}">修改</button>
-                        ${!a.is_meta ? `<button type="button" class="btn-ghost btn-xs" style="color:var(--terra);" data-des-del="${esc(a.id)}">删除</button>` : ''}
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                        <div>
+                          ${isActiveAnchor ? `<span class="meta-tag-chip sage">当前展示</span>` : ''}
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                          ${!isActiveAnchor ? `<button type="button" class="btn-ghost btn-xs" data-des-pin="${esc(a.id)}">设为当前</button>` : ''}
+                          <button type="button" class="btn-ghost btn-xs" data-des-edit="${esc(a.id)}">修改</button>
+                          ${!a.is_meta ? `<button type="button" class="btn-ghost btn-xs" style="color:var(--terra);" data-des-del="${esc(a.id)}">删除</button>` : ''}
+                        </div>
                       </div>
                     </div>
                   `;
@@ -8017,7 +8245,7 @@ ${domainRule}
           </div>
         `);
 
-        document.getElementById('m-close').onclick = closeModal;
+        document.getElementById('m-close').onclick = closeCurrentModal;
         document.getElementById('btn-qdes-open-pool').onclick = () => openDesireAnchorPoolModal(targetRoot?.id || null);
 
         document.querySelectorAll('[data-des-edit]').forEach(btn => {
@@ -8032,9 +8260,9 @@ ${domainRule}
               const idx = boundAnchors.findIndex(a => a.id === aid);
               if (idx >= 0) state.forest.coverIndexByTree[targetRoot.id] = idx;
             }
-            closeModal();
             if (state.activeTab === 'ignition') renderIgnitionTab();
             if (state.activeTab === 'forest') renderForestTab();
+            closeCurrentModal();
             showToast('已切换为当前展示渴望');
           };
         });
@@ -8709,11 +8937,24 @@ ${domainRule}
 
               <div style="display:flex;flex-direction:column;gap:8px;">
                 ${!testData && !state.review.activeTestLoading ? `
-                  <button type="button" class="btn btn-soft btn-sm btn-block" id="btn-active-test" style="color:var(--ink-secondary);">
-                    ${ICONS.sparkle} <span>AI 考我背后认识</span>
-                  </button>
-                ` : ''}
-                ${renderAiExtraPromptHtml('rev-test-extra', '例如：出一条反常识观点挑刺 / 换到职场或投资考这条认识（优先按此出题）', state.review.activeTestExtraPrompt)}
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <button type="button" class="btn btn-soft btn-sm" id="btn-active-test" style="flex:1;color:var(--ink-secondary);">
+                      ${ICONS.sparkle} <span>AI 考我背后认识</span>
+                    </button>
+                    <button type="button" class="ai-mini-prompt-toggle ${state.review.activeTestExtraPrompt.trim() ? 'has-val' : ''}" id="btn-toggle-test-extra" title="自定义出题方向">
+                      ${state.review.activeTestExtraPrompt.trim() ? '提示词 ✓' : '调提示'}
+                    </button>
+                  </div>
+                ` : `
+                  <div style="display:flex;justify-content:flex-end;">
+                    <button type="button" class="ai-mini-prompt-toggle ${state.review.activeTestExtraPrompt.trim() ? 'has-val' : ''}" id="btn-toggle-test-extra" title="自定义出题方向">
+                      ${state.review.activeTestExtraPrompt.trim() ? '提示词 ✓' : '调提示'}
+                    </button>
+                  </div>
+                `}
+                <div id="rev-test-extra-wrap" class="${state.review.activeTestExtraOpen ? '' : 'hidden'}">
+                  <textarea id="rev-test-extra" class="textarea ai-extra-input" rows="2" placeholder="例如：出一条反常识观点挑刺 / 换到职场或投资考这条认识（优先按此出题）">${esc(state.review.activeTestExtraPrompt)}</textarea>
+                </div>
                 <button type="button" class="btn btn-primary btn-block" id="btn-reveal-back" style="margin-top:4px;">
                   对照触动与认识
                 </button>
@@ -8723,9 +8964,25 @@ ${domainRule}
           wireReviewHeaderButtons();
           document.getElementById('btn-reveal-back').onclick = onRevealBack;
           document.getElementById('front-card-tap').onclick = onRevealBack;
+          const toggleTestExtraBtn = document.getElementById('btn-toggle-test-extra');
+          if (toggleTestExtraBtn) {
+            toggleTestExtraBtn.onclick = () => {
+              state.review.activeTestExtraOpen = !state.review.activeTestExtraOpen;
+              const wrap = document.getElementById('rev-test-extra-wrap');
+              if (wrap) wrap.classList.toggle('hidden', !state.review.activeTestExtraOpen);
+              if (state.review.activeTestExtraOpen) document.getElementById('rev-test-extra')?.focus();
+            };
+          }
           const testExtraEl = document.getElementById('rev-test-extra');
           if (testExtraEl) {
-            testExtraEl.oninput = () => { state.review.activeTestExtraPrompt = testExtraEl.value; };
+            testExtraEl.oninput = () => {
+              state.review.activeTestExtraPrompt = testExtraEl.value;
+              if (toggleTestExtraBtn) {
+                const has = Boolean(testExtraEl.value.trim());
+                toggleTestExtraBtn.classList.toggle('has-val', has);
+                toggleTestExtraBtn.textContent = has ? '提示词 ✓' : '调提示';
+              }
+            };
           }
           const testBtn = document.getElementById('btn-active-test');
           if (testBtn) testBtn.onclick = onRequestActiveTest;
@@ -8824,12 +9081,9 @@ ${domainRule}
               <div class="rev-scene-ref" id="rev-scene-ref-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
                   <span style="font-size:11.5px;font-weight:500;color:var(--ink-muted);">场景 / 事实</span>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span class="lock-badge" aria-label="已锁定">${ICONS.lock}</span>
-                    <button type="button" class="btn-ghost btn-xs" id="btn-review-edit-card" style="padding:2px 6px;min-height:24px;" title="编辑或删除">
-                      ${ICONS.edit}
-                    </button>
-                  </div>
+                  <button type="button" class="btn-ghost btn-xs" id="btn-review-edit-card" style="padding:2px 7px;min-height:24px;" title="编辑或删除">
+                    ${ICONS.edit}<span>编辑</span>
+                  </button>
                 </div>
                 <p class="rev-scene-ref-text">${esc(card.front_fact)}</p>
               </div>
@@ -8838,28 +9092,21 @@ ${domainRule}
               <div class="rev-hero-card" id="rev-touch-hero-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
                   <span style="font-size:12px;font-weight:600;color:var(--sage);">最初触动</span>
-                  <span class="lock-badge" aria-label="已锁定">${ICONS.lock}</span>
                 </div>
                 <p class="rev-hero-body">${esc(card.back_anchor)}</p>
               </div>
 
-              <!-- #4 Hero White Card 2: 核心认识 (3 Freely Editable Slots + AI Discover + Concept Compressor) -->
+              <!-- #4 Hero White Card 2: 核心认识 (3 Freely Editable Slots + Compact AI Toolbar) -->
               <div class="rev-hero-card" id="rev-insight-hero-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                   <div style="display:flex;align-items:center;gap:8px;">
                     <span style="font-size:12px;font-weight:600;color:var(--sage);">核心认识</span>
                     <span style="font-size:11px;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${tags.length} / 3</span>
                   </div>
-                  <button type="button" class="btn btn-sage-soft btn-xs" id="btn-evo-discover" style="padding:3px 9px;min-height:26px;" ${state.review.discoverLoading ? 'disabled' : ''}>
-                    ${ICONS.sparkle} <span>${state.review.discoverLoading ? '发现中...' : 'AI 发现'}</span>
-                  </button>
+                  <span style="font-size:11px;color:var(--ink-muted);">点击词条可随时修改</span>
                 </div>
 
-                ${renderAiExtraPromptHtml('rev-discover-extra', '例如：从反面找漏洞 / 往科研或商业迁移（优先按此发现）', state.review.discoverExtraPrompt)}
-
                 <div class="evo-slots-grid">${slotsHtml}</div>
-
-                ${discoverHtml}
 
                 ${isFull ? `
                   <div style="margin-top:10px;">
@@ -8869,15 +9116,26 @@ ${domainRule}
                   </div>
                 ` : ''}
 
-                <!-- On-Demand Scaffolding Trigger -->
-                <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <button type="button" class="btn-ghost" id="btn-scaffold" style="margin-left:-8px;" ${state.review.scaffoldLoading ? 'disabled' : ''}>
-                    ${ICONS.bulb} 给点提问角度
+                <!-- Compact Single-Row AI Assist Bar (AI 发现 + 给点提问角度 + Optional Prompt Tweak) -->
+                <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sage-soft btn-xs" id="btn-evo-discover" style="padding:3px 9px;min-height:26px;" ${state.review.discoverLoading ? 'disabled' : ''}>
+                      ${ICONS.sparkle} <span>${state.review.discoverLoading ? '发现中...' : 'AI 发现'}</span>
+                    </button>
+                    <button type="button" class="btn btn-soft btn-xs" id="btn-scaffold" style="padding:3px 9px;min-height:26px;" ${state.review.scaffoldLoading ? 'disabled' : ''}>
+                      ${ICONS.bulb} <span>给点提问角度</span>
+                    </button>
+                  </div>
+                  <button type="button" class="ai-mini-prompt-toggle ${(state.review.discoverExtraPrompt.trim() || state.review.scaffoldExtraPrompt.trim()) ? 'has-val' : ''}" id="btn-toggle-back-extra" title="给 AI 发现或提问角度补充方向">
+                    ${(state.review.discoverExtraPrompt.trim() || state.review.scaffoldExtraPrompt.trim()) ? '提示词 ✓' : '调提示'}
                   </button>
-                  <span style="font-size:11px;color:var(--ink-muted);">所有认识随时可点选编辑</span>
                 </div>
-                ${renderAiExtraPromptHtml('rev-scaffold-extra', '例如：往心理学或博弈机制方向提问（优先按此生成）', state.review.scaffoldExtraPrompt)}
 
+                <div id="rev-back-extra-wrap" class="${state.review.backExtraOpen ? '' : 'hidden'}" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+                  <textarea id="rev-discover-extra" class="textarea ai-extra-input" rows="2" placeholder="可选：补充你想让 AI 发现或提问的方向（如从反面找漏洞 / 往科研或博弈迁移）">${esc(state.review.discoverExtraPrompt || state.review.scaffoldExtraPrompt)}</textarea>
+                </div>
+
+                ${discoverHtml}
                 ${scaffoldHtml}
 
                 ${linkedCard ? `
@@ -8889,8 +9147,8 @@ ${domainRule}
               </div>
             </div>
 
-            <!-- Binary Rating directly commits & advances cleanly -->
-            <div class="rating-grid">
+            <!-- Sticky Binary Rating Bar (Always thumb-reachable even when AI panels expand!) -->
+            <div class="rating-grid sticky-rating">
               <button type="button" class="btn btn-terra" id="btn-rate-again">有点模糊</button>
               <button type="button" class="btn btn-primary" id="btn-rate-good">想起来了</button>
             </div>
@@ -8902,13 +9160,26 @@ ${domainRule}
         document.getElementById('btn-rate-again').onclick = () => onBackRatedAndNext('again');
         document.getElementById('btn-rate-good').onclick = () => onBackRatedAndNext('good');
         document.getElementById('btn-scaffold').onclick = onRequestScaffold;
-        const scafExtraEl = document.getElementById('rev-scaffold-extra');
-        if (scafExtraEl) {
-          scafExtraEl.oninput = () => { state.review.scaffoldExtraPrompt = scafExtraEl.value; };
+        const toggleBackExtraBtn = document.getElementById('btn-toggle-back-extra');
+        if (toggleBackExtraBtn) {
+          toggleBackExtraBtn.onclick = () => {
+            state.review.backExtraOpen = !state.review.backExtraOpen;
+            const wrap = document.getElementById('rev-back-extra-wrap');
+            if (wrap) wrap.classList.toggle('hidden', !state.review.backExtraOpen);
+            if (state.review.backExtraOpen) document.getElementById('rev-discover-extra')?.focus();
+          };
         }
         const discExtraEl = document.getElementById('rev-discover-extra');
         if (discExtraEl) {
-          discExtraEl.oninput = () => { state.review.discoverExtraPrompt = discExtraEl.value; };
+          discExtraEl.oninput = () => {
+            state.review.discoverExtraPrompt = discExtraEl.value;
+            state.review.scaffoldExtraPrompt = discExtraEl.value;
+            if (toggleBackExtraBtn) {
+              const has = Boolean(discExtraEl.value.trim());
+              toggleBackExtraBtn.classList.toggle('has-val', has);
+              toggleBackExtraBtn.textContent = has ? '提示词 ✓' : '调提示';
+            }
+          };
         }
         const discBtn = document.getElementById('btn-evo-discover');
         if (discBtn) discBtn.onclick = onRequestEvoDiscover;
@@ -9130,7 +9401,7 @@ ${domainRule}
           return;
         }
 
-        const customPrompt = readAiExtraPrompt('rev-scaffold-extra', state.review.scaffoldExtraPrompt);
+        const customPrompt = readAiExtraPrompt('rev-discover-extra', state.review.scaffoldExtraPrompt || state.review.discoverExtraPrompt);
         state.review.scaffoldExtraPrompt = customPrompt;
         state.review.scaffoldLoading = true;
         state.review.scaffoldTriggered = true;
@@ -10465,26 +10736,57 @@ ${domainRule}
         });
       }
 
-      function centerForestViewport(visibleNodes) {
-        if (!visibleNodes.length) {
-          state.forest.panX = 40;
-          state.forest.panY = 40;
+      function centerForestViewport(visibleNodes, focusNodeId = null) {
+        if (!visibleNodes || !visibleNodes.length) {
+          state.forest.panX = 32;
+          state.forest.panY = 58;
           state.forest.scale = 1;
           return;
         }
         const NODE_W = 196;
-        const xs = visibleNodes.map(n => Number(n.pos_x) || 80);
-        const ys = visibleNodes.map(n => Number(n.pos_y) || 80);
-        const minX = Math.min(...xs) - 20;
-        const maxX = Math.max(...xs) + NODE_W + 20;
-        const minY = Math.min(...ys) - 20;
-        const contentW = Math.max(240, maxX - minX);
+        const NODE_H = 74;
         const shellEl = document.getElementById('forest-canvas-shell');
-        const availW = shellEl?.clientWidth || Math.min(window.innerWidth - 36, window.innerWidth >= 768 ? 1120 : 440);
-        const fitScale = Number(clamp((availW - 32) / contentW, 0.55, 1).toFixed(2));
+        const availW = (shellEl && shellEl.clientWidth > 60)
+          ? shellEl.clientWidth
+          : Math.max(300, Math.min(window.innerWidth - 36, window.innerWidth >= 768 ? 1120 : 440));
+        const availH = (shellEl && shellEl.clientHeight > 60)
+          ? shellEl.clientHeight
+          : Math.max(300, Math.min(window.innerHeight - 340, 560));
+
+        const topPad = 56;
+        const sidePad = 24;
+        const botPad = 24;
+
+        const xs = visibleNodes.map(n => Number.isFinite(Number(n.pos_x)) ? Number(n.pos_x) : 80);
+        const ys = visibleNodes.map(n => Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 80);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs) + NODE_W;
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys) + NODE_H;
+        const contentW = Math.max(NODE_W, maxX - minX);
+        const contentH = Math.max(NODE_H, maxY - minY);
+
+        const usableW = Math.max(180, availW - sidePad * 2);
+        const usableH = Math.max(180, availH - topPad - botPad);
+        const fitW = usableW / contentW;
+        const fitH = usableH / contentH;
+        const fitScale = Number(clamp(Math.min(fitW, fitH), 0.38, 1).toFixed(2));
+
+        // If focusing a specific node and full-tree fit would be too small to read, center directly on that node
+        const focusNode = focusNodeId ? visibleNodes.find(n => n.id === focusNodeId) : null;
+        if (focusNode && fitScale < 0.56) {
+          const focusScale = 0.78;
+          const fx = (Number(focusNode.pos_x) || 80) + NODE_W / 2;
+          const fy = (Number(focusNode.pos_y) || 80) + NODE_H / 2;
+          state.forest.scale = focusScale;
+          state.forest.panX = Math.round(availW / 2 - fx * focusScale);
+          state.forest.panY = Math.round(topPad + usableH * 0.42 - fy * focusScale);
+          return;
+        }
+
         state.forest.scale = fitScale;
-        state.forest.panX = Math.round((availW - contentW * fitScale) / 2 - minX * fitScale);
-        state.forest.panY = Math.round(28 - minY * fitScale);
+        state.forest.panX = Math.round(sidePad + (usableW - contentW * fitScale) / 2 - minX * fitScale);
+        state.forest.panY = Math.round(topPad + Math.max(0, (usableH - contentH * fitScale) * 0.25) - minY * fitScale);
       }
 
       // Appendix F-2: Strictly Isolate Tree-Top Desire Anchors by Tree Category (Zero Cross-Tree Fallback)
@@ -10806,7 +11108,7 @@ ${domainRule}
                 <div role="button" tabindex="0" data-open-node="${esc(topFuzzyNode.id)}" style="cursor:pointer;">
                   ${crumb ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${esc(crumb)} ›</div>` : ''}
                   <div style="font-size:15px;font-weight:600;color:var(--ink);line-height:1.45;">${esc(topFuzzyNode.short_title)}</div>
-                  ${micro ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px;line-height:1.5;">15 分钟抓手：${esc(micro)}</div>` : ''}
+                  ${micro ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px;line-height:1.5;">下一步：${esc(micro)}</div>` : ''}
                   ${topFuzzyEntry.reason ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:5px;">✦ ${esc(topFuzzyEntry.reason)}</div>` : ''}
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft);">
@@ -11017,6 +11319,8 @@ ${domainRule}
                   const doneCnt = steps.filter(s => s.done).length;
                   const crumb = getNodeBreadcrumb(n);
                   const needsDiag = normalizeAiSchedule(n.ai_schedule).skip_count >= 3 || isClearNodeStale30Days(n);
+                  const nextStepIdx = steps.findIndex(s => !s.done);
+                  const nextStep = nextStepIdx >= 0 ? steps[nextStepIdx] : null;
                   return `
                     <div role="button" tabindex="0" class="forest-list-node is-clear" data-open-clear="${esc(n.id)}" style="margin-bottom:0;">
                       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
@@ -11029,6 +11333,12 @@ ${domainRule}
                         </div>
                         <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;margin-top:2px;">${ICONS.chevronRight}</span>
                       </div>
+                      ${nextStep ? `
+                        <label class="clear-list-quick-step" data-stop-card="1" style="display:flex;align-items:flex-start;gap:8px;margin-top:7px;padding:7px 9px;border-radius:10px;background:var(--surface-soft);cursor:pointer;">
+                          <input type="checkbox" data-list-step-node="${esc(n.id)}" data-list-step-idx="${nextStepIdx}" style="margin-top:2px;accent-color:var(--sage);width:16px;height:16px;flex-shrink:0;" />
+                          <span style="font-size:12.5px;line-height:1.45;color:var(--ink-secondary);flex:1;">${esc(nextStep.text)}</span>
+                        </label>
+                      ` : ''}
                       ${n.clear_spec?.resume_note ? `
                         <div style="font-size:12px;color:var(--sage);margin-top:5px;padding-left:17px;">断点：${esc(n.clear_spec.resume_note)}</div>
                       ` : ''}
@@ -11067,6 +11377,42 @@ ${domainRule}
           `;
 
           wireForestCommonTabs(container);
+          container.querySelectorAll('[data-stop-card]').forEach(el => {
+            el.onclick = (e) => e.stopPropagation();
+          });
+          container.querySelectorAll('[data-list-step-node]').forEach(cb => {
+            cb.onchange = (e) => {
+              e.stopPropagation();
+              const nid = cb.getAttribute('data-list-step-node');
+              const sIdx = Number(cb.getAttribute('data-list-step-idx'));
+              const target = state.forestNodes.find(x => x.id === nid);
+              if (!target) return;
+              const sp = normalizeClearSpec(target.clear_spec);
+              const nextSteps = sp.steps.map((s, i) => i === sIdx ? { ...s, done: cb.checked } : s);
+              const allDone = nextSteps.length > 0 && nextSteps.every(s => s.done);
+              const curSt = normalizeForestStatus(target.status);
+              const nextSt = (cb.checked && curSt === 'todo') ? 'doing' : curSt;
+              const updated = updateForestNodeOptimistic(target.id, {
+                clear_spec: { ...sp, steps: nextSteps },
+                status: nextSt,
+                last_touched_at: new Date().toISOString()
+              });
+              renderForestTab();
+              if (allDone && nextSt !== 'done') {
+                showToast(`「${target.short_title.slice(0, 12)}」全部步骤已勾完！`, 4800, {
+                  label: '标为已完成',
+                  onClick: () => {
+                    const doneNode = updateForestNodeOptimistic(target.id, { status: 'done', last_touched_at: new Date().toISOString() });
+                    trackActivity('forest', 'clear_done', target.id, { parent_id: target.parent_id });
+                    renderForestTab();
+                    openClearExecutionCardDrawer(doneNode || updated || target, { justCompleted: true });
+                  }
+                });
+              } else {
+                showToast(`已完成：${sp.steps[sIdx]?.text?.slice(0, 16) || '当前步骤'}`, 2200);
+              }
+            };
+          });
           container.querySelectorAll('[data-open-clear]').forEach(el => {
             el.onclick = () => {
               const n = state.forestNodes.find(x => x.id === el.getAttribute('data-open-clear'));
@@ -11158,11 +11504,15 @@ ${domainRule}
             </div>
 
             <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-reorg-commit" ${selectedPropCount === 0 ? 'disabled' : ''}>批红采纳 (${selectedPropCount})</button>
-              <button type="button" class="btn btn-soft btn-sm" id="btn-reorg-reject">一键驳回，保留原状</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-reorg-commit" ${selectedPropCount === 0 ? 'disabled' : ''}>确认采纳 (${selectedPropCount})</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btn-reorg-reject">暂不调整，保留原状</button>
             </div>
           </div>
         ` : '';
+
+        const activeHighlightId = (state.forest.highlightNodeId && Date.now() < (state.forest.highlightUntil || 0))
+          ? state.forest.highlightNodeId
+          : null;
 
         // Main Workspace: Canvas (树结构展示) vs Single-Tree Indented List (列表结构展示)
         let workspaceHtml = '';
@@ -11186,7 +11536,8 @@ ${domainRule}
               isClear ? 'is-clear' : '',
               n.is_frozen ? 'is-frozen' : '',
               (isObs && n.is_refuted) ? 'is-refuted' : '',
-              n._reorgChanged ? 'reorg-highlight' : ''
+              n._reorgChanged ? 'reorg-highlight' : '',
+              (activeHighlightId && n.id === activeHighlightId) ? 'focus-highlight' : ''
             ].filter(Boolean).join(' ');
             return `
               <div class="forest-node-card ${roleClasses}"
@@ -11254,7 +11605,8 @@ ${domainRule}
               isObs ? 'is-observation' : '',
               isClear ? 'is-clear' : '',
               node.is_frozen ? 'is-frozen' : '',
-              (isObs && node.is_refuted) ? 'is-refuted' : ''
+              (isObs && node.is_refuted) ? 'is-refuted' : '',
+              (activeHighlightId && node.id === activeHighlightId) ? 'focus-highlight' : ''
             ].filter(Boolean).join(' ');
             rows.push(`
               <div role="button" tabindex="0" class="forest-list-node ${roleClasses}"
@@ -11369,10 +11721,17 @@ ${domainRule}
         if (viewSel) {
           viewSel.onchange = () => {
             state.forest.viewMode = viewSel.value === 'canvas' ? 'canvas' : 'list';
-            if (state.forest.viewMode === 'canvas' && activeRoot) {
-              centerForestViewport(getForestSubtreeNodes(activeRoot.id));
-            }
+            state.forest.viewModeUserPicked = true;
             renderForestTab();
+            if (state.forest.viewMode === 'canvas' && activeRoot) {
+              requestAnimationFrame(() => {
+                centerForestViewport(getForestSubtreeNodes(activeRoot.id));
+                const vp = document.getElementById('forest-viewport');
+                const zl = document.getElementById('fc-zoom-label');
+                if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
+                if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
+              });
+            }
           };
         }
 
@@ -11498,6 +11857,15 @@ ${domainRule}
         // Canvas Interactions OR List Clicks
         if (state.forest.viewMode === 'canvas') {
           wireForestCanvasInteractions(effNodes);
+          if (activeHighlightId) {
+            requestAnimationFrame(() => {
+              centerForestViewport(effNodes, activeHighlightId);
+              const vp = document.getElementById('forest-viewport');
+              const zl = document.getElementById('fc-zoom-label');
+              if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
+              if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
+            });
+          }
         } else {
           container.querySelectorAll('[data-flist-id]').forEach(el => {
             el.onclick = () => {
@@ -11505,6 +11873,12 @@ ${domainRule}
               if (node) openForestNodeDrawer(node);
             };
           });
+          if (activeHighlightId) {
+            const targetEl = container.querySelector(`[data-flist-id="${CSS.escape(activeHighlightId)}"]`);
+            if (targetEl) {
+              requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+            }
+          }
         }
       }
 
@@ -11845,7 +12219,7 @@ ${domainRule}
             </div>
           `);
 
-          document.getElementById('m-close').onclick = closeModal;
+          document.getElementById('m-close').onclick = closeCurrentModal;
           document.querySelectorAll('[data-mf-kind]').forEach(btn => {
             btn.onclick = () => {
               activeKind = btn.getAttribute('data-mf-kind');
@@ -11884,9 +12258,12 @@ ${domainRule}
               autoLayoutForestNodes(subset, true);
               if (state.forest.viewMode === 'canvas') centerForestViewport(subset);
               trackActivity('forest', 'observation_create', created.id, { parent_id: parentNode.id });
-              closeModal();
+              closeCurrentModal();
               if (state.activeTab === 'forest') renderForestTab();
-              showToast('已记入观察认识，将自动作为本树 AI 前置共识');
+              showToast('已记入观察认识，将自动作为本树 AI 前置共识', 3800, {
+                label: '查看 ›',
+                onClick: () => openForestNodeDrawer(created)
+              });
               return;
             }
 
@@ -11917,10 +12294,10 @@ ${domainRule}
               short_title: shortTitle,
               raw_problem: raw || shortTitle,
               status: 'todo',
-              clear_spec: initialSteps.length > 0 ? { steps: initialSteps, done_criteria: '', resume_note: '' } : {},
+              clear_spec: initialSteps.length > 0 ? { steps: initialSteps, done_criteria: '', resume_note: '', ai_drafted: false } : {},
               analysis_history: [{
                 at: new Date().toISOString(),
-                source: '零思考录入',
+                source: '随手记下',
                 content: roughPath ? `${raw || shortTitle}\n初步思路：${roughPath}` : (raw || shortTitle),
                 next_step: ''
               }]
@@ -11948,12 +12325,16 @@ ${domainRule}
               mode: initialMode
             });
             scheduleIgnitionPreheat(targetRoot.id);
-            closeModal();
+            closeCurrentModal();
             if (state.activeTab === 'forest') renderForestTab();
             if (state.activeTab === 'ignition') renderIgnitionTab();
-            showToast(resolvedParent
-              ? `已添加到「${resolvedParent.short_title.slice(0, 12)}」下`
-              : (isAiConfigured() ? '已秒记入森林，AI 正在后台补全耗时与环境标签' : `已新建「${shortTitle.slice(0, 12)}」`));
+            showToast(
+              resolvedParent
+                ? `已添加到「${resolvedParent.short_title.slice(0, 12)}」下`
+                : `已记下「${shortTitle.slice(0, 12)}」`,
+              4500,
+              { label: '查看 / 编辑 ›', onClick: () => openForestNodeDrawer(created) }
+            );
 
             // Silent async post-capture discrete tag prefill (never blocks UI!)
             if (isAiConfigured()) {
@@ -11991,11 +12372,11 @@ ${domainRule}
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <h3 style="margin:0;font-size:16px;font-weight:600;">封清晰执行卡（Path → Solution）</h3>
+              <h3 style="margin:0;font-size:16px;font-weight:600;">转为执行卡</h3>
               <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
             </div>
             <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55;">
-              为「<strong>${esc(node.short_title)}</strong>」写下 2–4 步线性路径与完成标准。原探索子树不会丢失，将折叠在执行卡底部。
+              为「<strong>${esc(node.short_title)}</strong>」写下 2–4 步执行步骤与完成标准。原探索子树不会丢失，将折叠在执行卡底部。
             </div>
             ${toFreeze.length > 0 ? `
               <div class="inline-notice sage" style="margin:0;">
@@ -12008,7 +12389,7 @@ ${domainRule}
               </button>
             </div>
             <div>
-              <label class="field-label" for="c2c-steps">线性执行步骤（每行 1 步，建议 2–4 步）</label>
+              <label class="field-label" for="c2c-steps">执行步骤（每行 1 步，建议 2–4 步）</label>
               <textarea id="c2c-steps" class="textarea" rows="4" placeholder="第 1 步...\n第 2 步...\n第 3 步...">${esc(initStepsText)}</textarea>
             </div>
             <div>
@@ -12033,11 +12414,11 @@ ${domainRule}
                 <option value="offline" ${sched.env === 'offline' ? 'selected' : ''}>线下环境</option>
               </select>
             </div>
-            <button type="button" class="btn btn-primary btn-block" id="btn-c2c-confirm">确认封清晰执行卡</button>
+            <button type="button" class="btn btn-primary btn-block" id="btn-c2c-confirm">确认转为执行卡</button>
           </div>
         `);
 
-        document.getElementById('m-close').onclick = closeModal;
+        document.getElementById('m-close').onclick = closeCurrentModal;
         document.getElementById('btn-c2c-ai').onclick = async () => {
           if (!isAiConfigured()) { promptConfigureAi(); return; }
           const btn = document.getElementById('btn-c2c-ai');
@@ -12098,9 +12479,10 @@ ${domainRule}
           });
 
           trackActivity('forest', 'fuzzy_to_clear', node.id, { frozen_children: toFreeze.length, step_count: steps.length });
+          clearModalStack();
           renderForestTab();
           openClearExecutionCardDrawer(updated || node);
-          showToast(toFreeze.length > 0 ? `已封清晰执行卡，并自动冻结 ${toFreeze.length} 个探索子问题` : '已切入清晰执行卡');
+          showToast(toFreeze.length > 0 ? `已转为执行卡，并自动冻结 ${toFreeze.length} 个探索子问题` : '已转为执行卡');
         };
       }
 
@@ -12236,7 +12618,7 @@ ${domainRule}
                 ${node.is_refuted ? '恢复为有效共识' : '标为已推翻留档'}
               </button>
               <button type="button" class="btn btn-sage-soft btn-xs" id="obs-to-card">
-                ${ICONS.capture} <span>沉淀为日积月累卡</span>
+                ${ICONS.capture} <span>沉淀为卡片</span>
               </button>
             </div>
 
@@ -12277,8 +12659,14 @@ ${domainRule}
           </div>
         `);
 
-        document.getElementById('m-close').onclick = closeModal;
-        document.getElementById('obs-add-child').onclick = () => openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'problem' });
+        document.getElementById('m-close').onclick = closeCurrentModal;
+        document.getElementById('obs-add-child').onclick = () => {
+          pushModalReturn(() => {
+            const cur = state.forestNodes.find(x => x.id === node.id);
+            if (cur) openObservationNodeDrawer(cur);
+          });
+          openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'problem' });
+        };
         document.getElementById('obs-toggle-edit').onclick = () => openObservationNodeDrawer(node, !editMode);
 
         const obsEdSave = document.getElementById('obs-ed-save');
@@ -12347,7 +12735,7 @@ ${domainRule}
         });
       }
 
-      // --- 3.0 Drawer 2: Clear Execution Card Drawer (Low-Friction Launch Manual for Future Self) ---
+      // --- 3.0 Drawer 2: Clear Execution Card Drawer (Zero-Friction Launch Manual: Inline Edit + Auto-Save + Modal Stack) ---
       function openClearExecutionCardDrawer(nodeRef, opts = {}) {
         const node = state.forestNodes.find(n => n.id === nodeRef.id) || nodeRef;
         if (!node) return;
@@ -12359,15 +12747,18 @@ ${domainRule}
         const underlyingKids = getForestSubtreeNodes(node.id).filter(n => n.id !== node.id);
         const frozenProbKids = underlyingKids.filter(n => n.node_kind !== 'observation');
         const underlyingObs = underlyingKids.filter(n => n.node_kind === 'observation');
-        const showDonePrompt = Boolean(opts.justCompleted);
+        const normSt = normalizeForestStatus(node.status);
+        const allStepsDone = spec.steps.length > 0 && spec.steps.every(s => s.done);
+        const showDonePrompt = Boolean(opts.justCompleted) || normSt === 'done';
 
         openModal(`
-          <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;flex-direction:column;gap:11px;">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-              <div style="min-width:0;">
+              <div style="min-width:0;flex:1;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
                   <span class="meta-tag-chip sage">清晰执行卡</span>
                   ${crumb ? `<button type="button" class="btn-ghost btn-xs" id="clr-jump-tree" style="padding:1px 6px;min-height:20px;color:var(--sage);">属树：${esc(crumb)} ›</button>` : ''}
+                  <span id="clr-autosave-hint" style="font-size:11px;color:var(--sage);opacity:0;transition:opacity 0.2s ease;">已自动保存</span>
                 </div>
                 <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;">${esc(node.short_title)}</h3>
               </div>
@@ -12375,16 +12766,21 @@ ${domainRule}
             </div>
 
             ${showDonePrompt ? `
-              <div class="card-soft anim-up" style="padding:11px 13px;border:1px solid var(--sage-border);background:var(--sage-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <span style="font-size:12.5px;color:var(--sage);font-weight:500;">✓ 已完成！要顺手把经验沉淀成日积月累卡吗？</span>
+              <div class="card-soft anim-up" style="padding:10px 12px;border:1px solid var(--sage-border);background:var(--sage-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;color:var(--sage);font-weight:500;">✓ 已完成！要顺手把经验记成卡片吗？</span>
                 <button type="button" class="btn btn-primary btn-xs" id="clr-done-to-card">去记一条</button>
               </div>
-            ` : ''}
+            ` : (allStepsDone ? `
+              <div class="card-soft anim-up" style="padding:10px 12px;border:1px solid var(--sage-border);background:var(--sage-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;color:var(--sage);font-weight:500;">✓ 全部步骤已勾完，标为已完成？</span>
+                <button type="button" class="btn btn-primary btn-xs" id="clr-banner-mark-done">标为已完成</button>
+              </div>
+            ` : '')}
 
-            <!-- Orthogonal 3-State Switcher -->
+            <!-- Orthogonal 3-State Switcher (Single source of truth for status) -->
             <div class="seg-bar" style="margin:0;" role="tablist">
               ${['todo', 'doing', 'done'].map(stKey => `
-                <button type="button" class="seg-btn ${normalizeForestStatus(node.status) === stKey ? 'active' : ''}" data-clr-status="${stKey}" style="display:inline-flex;align-items:center;justify-content:center;gap:5px;">
+                <button type="button" class="seg-btn ${normSt === stKey ? 'active' : ''}" data-clr-status="${stKey}" style="display:inline-flex;align-items:center;justify-content:center;gap:5px;">
                   <span class="status-dot ${stKey}"></span><span>${FOREST_STATUS_META[stKey].label}</span>
                 </button>
               `).join('')}
@@ -12402,21 +12798,24 @@ ${domainRule}
               <button type="button" class="btn-ghost btn-xs" id="clr-edit-desire" style="padding:2px 6px;min-height:22px;flex-shrink:0;">编辑</button>
             </div>
 
-            <!-- Core: Linear Path (2-4 Checkable Steps) + Done Criteria -->
+            <!-- Core: Checkable Steps (Click text to edit inline!) + Done Criteria -->
             <div class="card-soft" style="padding:12px 13px;display:flex;flex-direction:column;gap:9px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-size:12px;font-weight:600;color:var(--ink);">线性步骤（Path → Solution）</span>
+                <span style="font-size:12px;font-weight:600;color:var(--ink);">执行步骤</span>
                 <button type="button" class="btn-ghost btn-xs" id="clr-ai-steps" style="color:var(--sage);padding:2px 6px;min-height:22px;">
                   ${ICONS.sparkle} <span>AI 起草步骤</span>
                 </button>
               </div>
+              ${spec.ai_drafted && spec.steps.length > 0 ? `
+                <div style="font-size:11px;color:var(--ink-muted);margin-top:-4px;">✦ AI 已初判步骤，轻点步骤文字即可直接修改</div>
+              ` : ''}
               <div style="display:flex;flex-direction:column;gap:6px;" id="clr-steps-list">
                 ${spec.steps.length === 0 ? `
                   <div style="font-size:12px;color:var(--ink-muted);">还没有拆出步骤，下面随手加 2–4 步或点右上角让 AI 起草。</div>
                 ` : spec.steps.map((st, idx) => `
-                  <div class="clear-step-row ${st.done ? 'is-done' : ''}">
+                  <div class="clear-step-row ${st.done ? 'is-done' : ''}" data-clr-step-row="${idx}">
                     <input type="checkbox" data-clr-step-chk="${idx}" ${st.done ? 'checked' : ''} style="margin-top:3px;accent-color:var(--sage);width:16px;height:16px;flex-shrink:0;" />
-                    <span class="clear-step-text" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${esc(st.text)}</span>
+                    <span class="clear-step-text editable" data-clr-step-edit="${idx}" title="点击修改步骤文字" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${esc(st.text)}</span>
                     <button type="button" class="btn-ghost btn-xs" data-clr-step-del="${idx}" style="padding:0 5px;min-height:20px;color:var(--ink-muted);" aria-label="删除步骤">×</button>
                   </div>
                 `).join('')}
@@ -12427,17 +12826,16 @@ ${domainRule}
               </div>
               <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
                 <label class="field-label" for="clr-done-criteria" style="margin:0 0 4px;">完成标准</label>
-                <input id="clr-done-criteria" class="input" style="font-size:12.5px;padding:7px 10px;" value="${esc(spec.done_criteria)}" placeholder="做到什么结果算彻底完成？" />
+                <input id="clr-done-criteria" class="input" style="font-size:12.5px;padding:7px 10px;" value="${esc(spec.done_criteria)}" placeholder="做到什么结果算彻底完成？（自动保存）" />
               </div>
             </div>
 
-            <!-- 5-Second Resume Note -->
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input id="clr-resume-note" class="input" style="font-size:12.5px;padding:8px 10px;flex:1;" value="${esc(spec.resume_note)}" placeholder="5 秒断点备忘：做到哪了、下次从哪接？" />
-              <button type="button" class="btn btn-soft btn-xs" id="clr-save-resume">保存</button>
+            <!-- 5-Second Resume Note (Auto-saved — no manual save button ambiguity!) -->
+            <div>
+              <input id="clr-resume-note" class="input" style="font-size:12.5px;padding:8px 10px;width:100%;" value="${esc(spec.resume_note)}" placeholder="5 秒断点备忘：做到哪了、下次从哪接？（自动保存）" />
             </div>
 
-            <!-- Compact Inline Schedule Tags (Editable) -->
+            <!-- Compact Inline Schedule Tags (Auto-saved) -->
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
               <select id="clr-mins" class="select" style="font-size:12px;padding:6px 22px 6px 8px;">
                 <option value="" ${!sched.est_minutes ? 'selected' : ''}>耗时待定</option>
@@ -12461,10 +12859,9 @@ ${domainRule}
             </div>
             ${sched.ai_reason ? `<div style="font-size:11.5px;color:var(--ink-muted);margin-top:-4px;">✦ 推荐理由：${esc(sched.ai_reason)}</div>` : ''}
 
-            <!-- Three Exits -->
-            <div style="display:grid;grid-template-columns:1fr 1.15fr 0.95fr;gap:7px;padding-top:4px;border-top:1px solid var(--border-soft);">
-              <button type="button" class="btn btn-primary btn-xs" id="clr-exit-done">✓ 已完成</button>
-              <button type="button" class="btn btn-soft btn-xs" id="clr-exit-fuzzy">卡住了，转模糊树</button>
+            <!-- Clean Two Secondary Exits (Completion lives in top status bar / all-steps-done prompt) -->
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft);">
+              <button type="button" class="btn btn-soft btn-xs" id="clr-exit-fuzzy">卡住了，展开拆解</button>
               <button type="button" class="btn btn-ghost btn-xs" id="clr-exit-archive" style="color:var(--ink-muted);border:1px solid var(--border);">其实无所谓了</button>
             </div>
 
@@ -12472,7 +12869,7 @@ ${domainRule}
             ${underlyingKids.length > 0 ? `
               <details class="card-soft" style="padding:10px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                  <span>查看探索树 · ${frozenProbKids.length} 个子问题 / ${underlyingObs.length} 条观察</span>
+                  <span>查看原探索树 · ${frozenProbKids.length} 个子问题 / ${underlyingObs.length} 条观察</span>
                   <span>${ICONS.chevronRight}</span>
                 </summary>
                 <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
@@ -12486,7 +12883,7 @@ ${domainRule}
                     <div style="font-size:12px;color:#9A6421;">◎ ${esc(o.short_title)}</div>
                   `).join('')}
                   <button type="button" class="btn btn-soft btn-xs btn-block" id="clr-backflow-btn">
-                    翻车回流：记录新障碍到探索树并切回树视图
+                    遇到新障碍：记回探索树并切回树视图
                   </button>
                 </div>
               </details>
@@ -12494,7 +12891,15 @@ ${domainRule}
           </div>
         `);
 
-        document.getElementById('m-close').onclick = closeModal;
+        document.getElementById('m-close').onclick = closeCurrentModal;
+
+        const flashAutoSaved = () => {
+          const hint = document.getElementById('clr-autosave-hint');
+          if (!hint) return;
+          hint.style.opacity = '1';
+          clearTimeout(hint._t);
+          hint._t = setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 1400);
+        };
 
         const jumpTreeBtn = document.getElementById('clr-jump-tree');
         if (jumpTreeBtn) {
@@ -12520,12 +12925,31 @@ ${domainRule}
           };
         }
 
-        document.getElementById('clr-edit-desire').onclick = () => openDesireEditorModal(node);
+        const bannerMarkDoneBtn = document.getElementById('clr-banner-mark-done');
+        if (bannerMarkDoneBtn) {
+          bannerMarkDoneBtn.onclick = () => {
+            const updated = updateForestNodeOptimistic(node.id, { status: 'done', last_touched_at: new Date().toISOString() });
+            trackActivity('forest', 'clear_done', node.id, { parent_id: node.parent_id });
+            renderForestTab();
+            openClearExecutionCardDrawer(updated || node, { justCompleted: true });
+            showToast('太棒了，已标记完成！');
+          };
+        }
+
+        // Push return callback so closing Desire Editor returns straight back to this Clear Card!
+        document.getElementById('clr-edit-desire').onclick = () => {
+          pushModalReturn(() => {
+            const cur = state.forestNodes.find(x => x.id === node.id);
+            if (cur) openClearExecutionCardDrawer(cur);
+          });
+          openDesireEditorModal(node);
+        };
 
         document.querySelectorAll('[data-clr-status]').forEach(btn => {
           btn.onclick = () => {
             const nextSt = btn.getAttribute('data-clr-status');
             const updated = updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
+            if (nextSt === 'done') trackActivity('forest', 'clear_done', node.id, { parent_id: node.parent_id });
             renderForestTab();
             openClearExecutionCardDrawer(updated || node, { justCompleted: nextSt === 'done' });
           };
@@ -12535,11 +12959,13 @@ ${domainRule}
         document.querySelectorAll('[data-clr-step-chk]').forEach(cb => {
           cb.onchange = () => {
             const idx = Number(cb.getAttribute('data-clr-step-chk'));
-            const nextSteps = spec.steps.map((s, i) => i === idx ? { ...s, done: cb.checked } : s);
-            const curSt = normalizeForestStatus(node.status);
+            const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+            const curSpec = normalizeClearSpec(curNode.clear_spec);
+            const nextSteps = curSpec.steps.map((s, i) => i === idx ? { ...s, done: cb.checked } : s);
+            const curSt = normalizeForestStatus(curNode.status);
             const nextSt = (cb.checked && curSt === 'todo') ? 'doing' : curSt;
             const updated = updateForestNodeOptimistic(node.id, {
-              clear_spec: { ...spec, steps: nextSteps },
+              clear_spec: { ...curSpec, steps: nextSteps },
               status: nextSt,
               last_touched_at: new Date().toISOString()
             });
@@ -12548,11 +12974,54 @@ ${domainRule}
           };
         });
 
+        // Inline click-to-edit step text (Enter / blur auto-saves; Esc cancels)
+        document.querySelectorAll('[data-clr-step-edit]').forEach(span => {
+          span.onclick = () => {
+            const idx = Number(span.getAttribute('data-clr-step-edit'));
+            const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+            const curSpec = normalizeClearSpec(curNode.clear_spec);
+            const curText = curSpec.steps[idx]?.text || '';
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.className = 'clear-step-edit-input';
+            inp.value = curText;
+            span.replaceWith(inp);
+            inp.focus();
+            inp.select();
+            let finished = false;
+            const commit = (save) => {
+              if (finished) return;
+              finished = true;
+              const nextVal = inp.value.trim();
+              if (save && nextVal && nextVal !== curText) {
+                const nextSteps = curSpec.steps.map((s, i) => i === idx ? { ...s, text: nextVal } : s);
+                const updated = updateForestNodeOptimistic(node.id, {
+                  clear_spec: { ...curSpec, steps: nextSteps, ai_drafted: false },
+                  last_touched_at: new Date().toISOString()
+                });
+                renderForestTab();
+                openClearExecutionCardDrawer(updated || curNode);
+                flashAutoSaved();
+              } else {
+                openClearExecutionCardDrawer(curNode);
+              }
+            };
+            inp.onblur = () => commit(true);
+            inp.onkeydown = (e) => {
+              if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commit(false); }
+            };
+          };
+        });
+
         document.querySelectorAll('[data-clr-step-del]').forEach(btn => {
           btn.onclick = () => {
             const idx = Number(btn.getAttribute('data-clr-step-del'));
-            const nextSteps = spec.steps.filter((_, i) => i !== idx);
-            const updated = updateForestNodeOptimistic(node.id, { clear_spec: { ...spec, steps: nextSteps } });
+            const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+            const curSpec = normalizeClearSpec(curNode.clear_spec);
+            const nextSteps = curSpec.steps.filter((_, i) => i !== idx);
+            const updated = updateForestNodeOptimistic(node.id, { clear_spec: { ...curSpec, steps: nextSteps } });
+            renderForestTab();
             openClearExecutionCardDrawer(updated || node);
           };
         });
@@ -12561,9 +13030,11 @@ ${domainRule}
           const inp = document.getElementById('clr-new-step');
           const txt = (inp?.value || '').trim();
           if (!txt) return;
-          const nextSteps = [...spec.steps, { id: `st_${Date.now().toString(36)}`, text: txt, done: false }];
+          const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+          const curSpec = normalizeClearSpec(curNode.clear_spec);
+          const nextSteps = [...curSpec.steps, { id: `st_${Date.now().toString(36)}`, text: txt, done: false }];
           const updated = updateForestNodeOptimistic(node.id, {
-            clear_spec: { ...spec, steps: nextSteps },
+            clear_spec: { ...curSpec, steps: nextSteps, ai_drafted: false },
             last_touched_at: new Date().toISOString()
           });
           renderForestTab();
@@ -12580,62 +13051,67 @@ ${domainRule}
           try {
             const draft = await aiDraftClearShell(node);
             const nextSteps = draft.steps.map((t, i) => ({ id: `st_${i}_${Date.now().toString(36)}`, text: t, done: false }));
+            const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+            const curSpec = normalizeClearSpec(curNode.clear_spec);
+            const curSched = normalizeAiSchedule(curNode.ai_schedule);
             const updated = updateForestNodeOptimistic(node.id, {
-              clear_spec: { ...spec, steps: nextSteps, done_criteria: draft.done_criteria || spec.done_criteria },
-              ai_schedule: { ...sched, est_minutes: draft.est_minutes || sched.est_minutes, energy: draft.energy || sched.energy, env: draft.env || sched.env }
+              clear_spec: { ...curSpec, steps: nextSteps, done_criteria: draft.done_criteria || curSpec.done_criteria, ai_drafted: true },
+              ai_schedule: { ...curSched, est_minutes: draft.est_minutes || curSched.est_minutes, energy: draft.energy || curSched.energy, env: draft.env || curSched.env }
             });
             renderForestTab();
             openClearExecutionCardDrawer(updated || node);
-            showToast('已起草可执行步骤');
+            showToast('已起草可执行步骤，点文字可直接修改');
           } catch (err) {
             showToast(err.message || '起草失败', 3800);
             openClearExecutionCardDrawer(node);
           }
         };
 
-        const saveSpecMeta = (silent = false) => {
+        let autoSaveTimer = null;
+        const saveSpecMeta = () => {
+          const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+          const curSpec = normalizeClearSpec(curNode.clear_spec);
+          const curSched = normalizeAiSchedule(curNode.ai_schedule);
           const doneCriteria = (document.getElementById('clr-done-criteria')?.value || '').trim();
           const resumeNote = (document.getElementById('clr-resume-note')?.value || '').trim();
           const minsVal = Number(document.getElementById('clr-mins')?.value) || null;
           const energyVal = document.getElementById('clr-energy')?.value || '';
           const envVal = document.getElementById('clr-env')?.value || '';
           updateForestNodeOptimistic(node.id, {
-            clear_spec: { ...spec, done_criteria: doneCriteria, resume_note: resumeNote },
-            ai_schedule: { ...sched, est_minutes: minsVal, energy: energyVal, env: envVal },
+            clear_spec: { ...curSpec, done_criteria: doneCriteria, resume_note: resumeNote },
+            ai_schedule: { ...curSched, est_minutes: minsVal, energy: energyVal, env: envVal },
             last_touched_at: new Date().toISOString()
           });
           renderForestTab();
-          if (!silent) showToast('已保存断点与调度信息');
+          flashAutoSaved();
         };
-        document.getElementById('clr-save-resume').onclick = () => saveSpecMeta(false);
-        document.getElementById('clr-done-criteria').onchange = () => saveSpecMeta(true);
-        document.getElementById('clr-mins').onchange = () => saveSpecMeta(true);
-        document.getElementById('clr-energy').onchange = () => saveSpecMeta(true);
-        document.getElementById('clr-env').onchange = () => saveSpecMeta(true);
-
-        // Exit 1: Done
-        document.getElementById('clr-exit-done').onclick = () => {
-          const updated = updateForestNodeOptimistic(node.id, { status: 'done', last_touched_at: new Date().toISOString() });
-          trackActivity('forest', 'clear_done', node.id, { parent_id: node.parent_id });
-          renderForestTab();
-          openClearExecutionCardDrawer(updated || node, { justCompleted: true });
-          showToast('太棒了，已标记完成！');
+        const scheduleAutoSave = () => {
+          clearTimeout(autoSaveTimer);
+          autoSaveTimer = setTimeout(saveSpecMeta, 420);
         };
+        document.getElementById('clr-done-criteria').oninput = scheduleAutoSave;
+        document.getElementById('clr-done-criteria').onblur = () => { clearTimeout(autoSaveTimer); saveSpecMeta(); };
+        document.getElementById('clr-resume-note').oninput = scheduleAutoSave;
+        document.getElementById('clr-resume-note').onblur = () => { clearTimeout(autoSaveTimer); saveSpecMeta(); };
+        document.getElementById('clr-mins').onchange = saveSpecMeta;
+        document.getElementById('clr-energy').onchange = saveSpecMeta;
+        document.getElementById('clr-env').onchange = saveSpecMeta;
 
-        // Exit 2: Stuck -> Convert to Fuzzy Tree
+        // Exit 1: Stuck -> Convert to Fuzzy Tree
         document.getElementById('clr-exit-fuzzy').onclick = () => {
-          saveSpecMeta(true);
+          clearTimeout(autoSaveTimer);
+          saveSpecMeta();
           closeModal();
           convertClearToFuzzy(state.forestNodes.find(n => n.id === node.id) || node, { fromSkip3: false });
         };
 
-        // Exit 3: Archive painlessly
+        // Exit 2: Archive painlessly
         document.getElementById('clr-exit-archive').onclick = () => {
           updateForestNodeOptimistic(node.id, { is_archived: true });
           trackActivity('forest', 'node_archive', node.id, { source: 'clear_exit' });
           closeModal();
           renderForestTab();
-          showToast('已无痛归档，彻底释怀');
+          showToast('已归档，移出待办列表');
         };
 
         // Unfreeze individual frozen child branch
@@ -12644,34 +13120,47 @@ ${domainRule}
             updateForestNodeOptimistic(btn.getAttribute('data-clr-unfreeze'), { is_frozen: false });
             renderForestTab();
             openClearExecutionCardDrawer(state.forestNodes.find(n => n.id === node.id) || node);
-            showToast('已手动解冻该子问题');
+            showToast('已解冻该子问题');
           };
         });
 
-        // Crash backflow to underlying exploration tree
+        // Crash backflow to underlying exploration tree (in-app modal — ZERO native window.prompt!)
         const backflowBtn = document.getElementById('clr-backflow-btn');
         if (backflowBtn) {
           backflowBtn.onclick = () => {
-            const obstacle = window.prompt('记录执行中撞上的新障碍（将追加到探索树并切回模糊视图）：', spec.resume_note || '');
-            if (obstacle === null || !obstacle.trim()) return;
-            createForestNodeOptimistic({
-              tree_label: node.tree_label || node.short_title.slice(0, 16),
-              parent_id: node.id,
-              node_kind: 'problem',
-              problem_mode: 'fuzzy',
-              status: 'todo',
-              short_title: `回流障碍：${obstacle.trim()}`.slice(0, 32),
-              raw_problem: obstacle.trim(),
-              analysis_history: [{ at: new Date().toISOString(), source: '执行翻车回流', content: obstacle.trim(), next_step: '' }]
+            pushModalReturn(() => {
+              const cur = state.forestNodes.find(x => x.id === node.id);
+              if (cur) openClearExecutionCardDrawer(cur);
             });
-            updateForestNodeOptimistic(node.id, { problem_mode: 'fuzzy', last_touched_at: new Date().toISOString() });
-            state.forest.tab = 'fuzzy';
-            state.forest.selectedRootId = rootNode.id;
-            const subset = getForestSubtreeNodes(rootNode.id);
-            autoLayoutForestNodes(subset, true);
-            closeModal();
-            renderForestTab();
-            showToast('已将新障碍追加进探索树并切回树视图（旧冻结枝保持静默）');
+            openInlineInputModal({
+              title: '记下遇到的新障碍',
+              label: '将追加到原探索树下，并切回模糊问题视图继续拆解',
+              placeholder: '例如：缺少某项前置数据 / 接口方案不兼容...',
+              initialValue: spec.resume_note || '',
+              confirmText: '记回探索树',
+              multiline: true,
+              onConfirm: (obstacle) => {
+                if (!obstacle) { showToast('先写一句遇到的障碍吧'); return; }
+                createForestNodeOptimistic({
+                  tree_label: node.tree_label || node.short_title.slice(0, 16),
+                  parent_id: node.id,
+                  node_kind: 'problem',
+                  problem_mode: 'fuzzy',
+                  status: 'todo',
+                  short_title: `回流障碍：${obstacle}`.slice(0, 32),
+                  raw_problem: obstacle,
+                  analysis_history: [{ at: new Date().toISOString(), source: '执行遇到障碍', content: obstacle, next_step: '' }]
+                });
+                updateForestNodeOptimistic(node.id, { problem_mode: 'fuzzy', last_touched_at: new Date().toISOString() });
+                state.forest.tab = 'fuzzy';
+                state.forest.selectedRootId = rootNode.id;
+                const subset = getForestSubtreeNodes(rootNode.id);
+                autoLayoutForestNodes(subset, true);
+                closeModal();
+                renderForestTab();
+                showToast('已将新障碍追加进探索树并切回树视图');
+              }
+            });
           };
         }
       }
@@ -12710,7 +13199,7 @@ ${domainRule}
           aiSplitPreviewHtml = `
             <div class="card anim-up" style="border-color:var(--sage-border);padding:14px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 内阁票拟：具象化与拆解（原始表述永久保留）</span>
+                <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ AI 建议：具象化与拆解（原始表述永久保留）</span>
                 <button type="button" class="btn-ghost btn-xs" id="nd-split-close">${ICONS.close}</button>
               </div>
               ${splitEditMode ? `
@@ -12760,7 +13249,7 @@ ${domainRule}
         if (stepDraft) {
           aiStepPreviewHtml = `
             <div class="card anim-up" style="border-color:var(--sage-border);padding:14px;">
-              <div style="font-size:12px;font-weight:600;color:var(--sage);margin-bottom:6px;">✦ 内阁票拟：15 分钟最小抓手</div>
+              <div style="font-size:12px;font-weight:600;color:var(--sage);margin-bottom:6px;">✦ AI 建议：下一步抓手</div>
               ${stepEditMode ? `
                 <input id="nd-st-input" class="input" style="font-size:13px;" value="${esc(stepDraft.next_micro_step)}" />
               ` : `
@@ -12780,18 +13269,70 @@ ${domainRule}
         const isRootProblem = !node.parent_id;
         const rootDesires = isRootProblem ? getDesireAnchorsForRoot(node) : [];
         const normSt = normalizeForestStatus(node.status);
+        const editMetaMode = Boolean(drawerState.editMetaMode);
+        const moreMenuOpen = Boolean(drawerState.moreMenuOpen);
+        const showAllHistory = Boolean(drawerState.showAllHistory);
+        const revHistory = history.slice().reverse();
+        const visibleHistory = showAllHistory ? revHistory : revHistory.slice(0, 2);
 
         openModal(`
-          <div style="display:flex;flex-direction:column;gap:13px;">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-              <div style="min-width:0;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+              <div style="min-width:0;flex:1;">
                 <div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">
-                  ${isRootProblem ? '模糊顶层问题' : `上级：${esc(parentNode?.short_title || node.tree_label)}`}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
+                  ${isRootProblem ? '顶层问题' : `上级：${esc(parentNode?.short_title || node.tree_label)}`}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
                 </div>
                 <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
               </div>
-              <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+              <div style="display:flex;align-items:center;gap:2px;flex-shrink:0;">
+                <button type="button" class="btn-ghost btn-xs" id="nd-toggle-edit-meta" style="padding:4px 7px;min-height:28px;color:${editMetaMode ? 'var(--sage)' : 'var(--ink-muted)'};">${editMetaMode ? '收起' : '编辑'}</button>
+                ${!node.is_meta ? `<button type="button" class="btn-ghost btn-xs" id="nd-toggle-more" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>` : ''}
+                <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+              </div>
             </div>
+
+            ${moreMenuOpen && !node.is_meta ? `
+              <div class="card-soft anim-up" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-soft btn-xs" id="nd-archive-node">归档（移出列表）</button>
+                <button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除节点</button>
+              </div>
+            ` : ''}
+
+            ${editMetaMode ? `
+              <div class="card-soft anim-up" style="padding:12px 13px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:8px;">
+                <div>
+                  <label class="field-label" for="nd-meta-title">问题标题</label>
+                  <input id="nd-meta-title" class="input" style="font-size:13px;" value="${esc(node.short_title)}" placeholder="简短标题" />
+                </div>
+                <div>
+                  <label class="field-label" for="nd-meta-raw">详细问题描述</label>
+                  <textarea id="nd-meta-raw" class="textarea" rows="2" placeholder="原始问题表述">${esc(node.raw_problem)}</textarea>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div>
+                    <label class="field-label" for="nd-meta-tree">所属分组</label>
+                    <input id="nd-meta-tree" class="input" style="font-size:13px;" value="${esc(node.tree_label)}" placeholder="所属树标签" ${node.is_meta ? 'disabled' : ''} />
+                  </div>
+                  <div>
+                    <label class="field-label" for="nd-meta-parallel">并列组名（选填）</label>
+                    <input id="nd-meta-parallel" class="input" style="font-size:13px;" value="${esc(node.parallel_group || '')}" placeholder="并列组名" />
+                  </div>
+                </div>
+                ${!node.is_meta ? `
+                  <div>
+                    <label class="field-label" for="nd-meta-parent">上级节点</label>
+                    <select id="nd-meta-parent" class="select" style="font-size:13px;">
+                      <option value="">独立顶层大问题</option>
+                      ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>挂于：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
+                    </select>
+                  </div>
+                ` : ''}
+                <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;padding-top:2px;">
+                  <button type="button" class="btn btn-soft btn-xs" id="nd-meta-cancel">取消</button>
+                  <button type="button" class="btn btn-primary btn-xs" id="nd-meta-save">保存修改</button>
+                </div>
+              </div>
+            ` : ''}
 
             ${node.is_frozen ? `
               <div class="card-soft" style="padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--border);">
@@ -12802,7 +13343,7 @@ ${domainRule}
 
             ${drawerState.justConvertedFromClear ? `
               <div class="card-soft" style="padding:10px 12px;border:1px solid var(--sage-border);background:var(--sage-soft);display:flex;flex-direction:column;gap:7px;">
-                <div style="font-size:12px;color:var(--sage);font-weight:500;">已从清晰卡无损升维，需要 AI 反问 1–2 个切入子问题帮你破冰吗？</div>
+                <div style="font-size:12px;color:var(--sage);font-weight:500;">已切入模糊拆解，需要 AI 反问 1–2 个切入子问题帮你破冰吗？</div>
                 <button type="button" class="btn btn-primary btn-xs" id="nd-ai-break-ice" ${drawerState.loadingIce ? 'disabled' : ''}>
                   ${ICONS.sparkle} <span>${drawerState.loadingIce ? '正在诊断隐性阻力...' : 'AI 反问 1–2 个破冰子问题'}</span>
                 </button>
@@ -12819,14 +13360,6 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Prominent Direct Node Actions: + 子问题 / + 观察 / 修改 / 删除 -->
-            <div style="display:grid;grid-template-columns:${node.is_meta ? '1.15fr 1fr 0.85fr' : '1.15fr 1fr 0.8fr 0.75fr'};gap:6px;">
-              <button type="button" class="btn btn-primary btn-xs" id="nd-add-child">+ 子问题</button>
-              <button type="button" class="btn btn-soft btn-xs" id="nd-add-obs">+ 观察</button>
-              <button type="button" class="btn btn-soft btn-xs" id="nd-quick-edit">修改</button>
-              ${!node.is_meta ? `<button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除</button>` : ''}
-            </div>
-
             <!-- Orthogonal 3-State Switcher (未进行 / 进行中 / 已完成) -->
             <div class="seg-bar" style="margin:0;" role="tablist">
               ${['todo', 'doing', 'done'].map(stKey => `
@@ -12837,15 +13370,15 @@ ${domainRule}
             </div>
 
             <!-- Dual-Track Problem Representation (Raw Always Preserved!) -->
-            <div class="card-soft" style="padding:13px 14px;display:flex;flex-direction:column;gap:8px;">
+            <div class="card-soft" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
               <div>
-                <div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">原始表述（永久保留防失真）</div>
+                <div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">原始表述</div>
                 <p style="margin:0;font-size:14px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem)}</p>
               </div>
               ${node.refined_problem ? `
                 <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
-                    <span style="font-size:11px;color:var(--sage);font-weight:500;">✦ 已批红具象化表述</span>
+                    <span style="font-size:11px;color:var(--sage);font-weight:500;">✦ 具象化表述</span>
                     <button type="button" class="btn-ghost btn-xs" id="nd-clear-refined" style="padding:1px 6px;min-height:22px;">退回原述</button>
                   </div>
                   <p style="margin:0;font-size:13px;line-height:1.6;color:var(--ink-secondary);white-space:pre-wrap;">${esc(node.refined_problem)}</p>
@@ -12854,33 +13387,57 @@ ${domainRule}
             </div>
 
             ${isRootProblem ? `
-              <!-- Strategic Root Problem Polish Focus: Desire Anchor + First-Layer Skeleton -->
-              <div class="card" style="padding:13px 14px;border-color:var(--sage-border);background:var(--sage-soft);">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                  <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 本问题专属渴望（战略驱动力）</span>
+              <!-- Root Problem: Desire Anchor -->
+              <div class="card" style="padding:12px 14px;border-color:var(--sage-border);background:var(--sage-soft);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+                  <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 本问题专属渴望</span>
                   <button type="button" class="btn-ghost btn-xs" id="nd-root-add-desire" style="padding:2px 6px;min-height:24px;">编辑</button>
                 </div>
                 ${rootDesires.length > 0 ? `
                   <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.6;">${esc(rootDesires[0].use_polished && rootDesires[0].polished_text ? rootDesires[0].polished_text : rootDesires[0].raw_text)}</p>
                 ` : `
-                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">顶层大问题建议先挂一条一眼看爽的渴望画面，再往下拆第一层子问题骨架。</p>
+                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">写一条解决后最让你兴奋的画面，点火时更易启动。</p>
                 `}
               </div>
-
-              <!-- AI Strategic Split -->
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                <button type="button" class="btn btn-sage-soft btn-xs btn-block" id="nd-ai-split" ${drawerState.loadingSplit ? 'disabled' : ''}>
-                  ${ICONS.sparkle} <span>${drawerState.loadingSplit ? '票拟中...' : '具象化 / 拆第一层子问题骨架'}</span>
-                </button>
-                ${renderAiExtraPromptHtml('nd-ai-extra', '例如：借认知科学成熟分类框架拆第一层（优先按此执行）', drawerState.extraPrompt || '')}
+            ` : `
+              <!-- Child Problem: Single Primary Action Focus (Next Step) -->
+              <div class="card" style="padding:12px 14px;border-color:${node.next_micro_step ? 'var(--sage-border)' : 'var(--border)'};">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <span style="font-size:12px;font-weight:600;color:var(--sage);">下一步抓手</span>
+                  <div style="display:flex;align-items:center;gap:4px;">
+                    <button type="button" class="btn-ghost btn-xs" id="nd-ai-step" style="padding:2px 6px;min-height:24px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
+                    <button type="button" class="btn-ghost btn-xs" id="nd-edit-step" style="padding:2px 6px;min-height:24px;">编辑</button>
+                  </div>
+                </div>
+                ${node.next_micro_step ? `
+                  <p style="margin:0 0 10px;font-size:14px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
+                  <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
+                ` : `
+                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步，可点右上角「编辑」或让 AI 给一个低门槛起步动作。</p>
+                `}
               </div>
+            `}
 
-              ${aiSplitPreviewHtml}
-              ${aiStepPreviewHtml}
+            <!-- Unified Secondary Expand & Mode Actions (Clean Grid — No Competing Primary Buttons!) -->
+            <div style="display:grid;grid-template-columns:${node.is_meta ? '1fr 1fr 1fr' : '1fr 1fr'};gap:7px;">
+              <button type="button" class="btn btn-soft btn-xs" id="nd-add-child">+ 子问题</button>
+              <button type="button" class="btn btn-soft btn-xs" id="nd-add-obs">+ 观察认识</button>
+              <button type="button" class="btn btn-sage-soft btn-xs" id="nd-ai-split" ${drawerState.loadingSplit ? 'disabled' : ''}>
+                ${ICONS.sparkle} <span>${drawerState.loadingSplit ? '拆解中...' : 'AI 帮拆'}</span>
+              </button>
+              ${!node.is_meta ? `
+                <button type="button" class="btn btn-soft btn-xs" id="nd-convert-clear">想透了，转为执行卡</button>
+              ` : ''}
+            </div>
+            ${renderAiExtraPromptHtml('nd-ai-extra', '可选：给 AI 拆解或抓手补充方向（如借某领域成熟框架拆解）', drawerState.extraPrompt || '')}
 
+            ${aiSplitPreviewHtml}
+            ${aiStepPreviewHtml}
+
+            ${isRootProblem ? `
               <details class="card-soft" style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
-                  <span>可选：为此顶层问题设定 15 分钟微抓手${node.next_micro_step ? '（已设）' : ''}</span>
+                  <span>可选：为此顶层问题设定下一步抓手${node.next_micro_step ? '（已设）' : ''}</span>
                   <span>${ICONS.chevronRight}</span>
                 </summary>
                 <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
@@ -12894,66 +13451,35 @@ ${domainRule}
                   </div>
                 </div>
               </details>
-            ` : `
-              <!-- Tactical Child Problem Polish Focus: Pinned 15-Min Micro-Step + Split + Progress -->
-              <div class="card" style="padding:13px 14px;border-color:${node.next_micro_step ? 'var(--sage-border)' : 'var(--border)'};">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                  <span style="font-size:12px;font-weight:600;color:var(--sage);">15 分钟最小抓手</span>
-                  <button type="button" class="btn-ghost btn-xs" id="nd-edit-step" style="padding:2px 6px;min-height:24px;">编辑</button>
-                </div>
-                ${node.next_micro_step ? `
-                  <p style="margin:0 0 10px;font-size:14px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
-                  <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
-                ` : `
-                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步，可点「编辑」或让下方内阁草拟一个 15 分钟小抓手。</p>
-                `}
-              </div>
-
-              <!-- AI Tactical Helpers (+ Collapsed Custom Prompt) -->
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                  <button type="button" class="btn btn-sage-soft btn-xs" id="nd-ai-split" ${drawerState.loadingSplit ? 'disabled' : ''}>
-                    ${ICONS.sparkle} <span>${drawerState.loadingSplit ? '票拟中...' : '具象化 / 拆子问题'}</span>
-                  </button>
-                  <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" ${drawerState.loadingStep ? 'disabled' : ''}>
-                    ${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : '给 15 分钟抓手'}</span>
-                  </button>
-                </div>
-                ${renderAiExtraPromptHtml('nd-ai-extra', '例如：偏实验设计拆解 / 给我一个不依赖他人的第一步（优先按此执行）', drawerState.extraPrompt || '')}
-              </div>
-
-              ${aiSplitPreviewHtml}
-              ${aiStepPreviewHtml}
-            `}
-
-            <!-- Mode Convergence & Painless Archive -->
-            ${!node.is_meta ? `
-              <div style="display:grid;grid-template-columns:1.35fr 0.85fr;gap:8px;">
-                <button type="button" class="btn btn-sage-soft btn-xs" id="nd-convert-clear">想透了，封清晰执行卡</button>
-                <button type="button" class="btn btn-ghost btn-xs" id="nd-archive-node" style="color:var(--ink-muted);border:1px solid var(--border);">无痛归档</button>
-              </div>
             ` : ''}
 
-            <!-- Quick Append Analysis History -->
-            <div class="card-soft" style="padding:12px 13px;display:flex;flex-direction:column;gap:8px;">
-              <label class="field-label" style="margin:0;" for="nd-hist-input">追加本次推进 / 思考痕迹</label>
-              <textarea id="nd-hist-input" class="textarea" rows="2" placeholder="记下你刚试了什么、卡在哪、或想到什么新切口..."></textarea>
-              <button type="button" class="btn btn-ink btn-xs btn-block" id="nd-hist-add">追加到历史脉络</button>
+            <!-- Quick Append Progress Note (Soft Button — Never Competes With Primary CTA) -->
+            <div class="card-soft" style="padding:11px 13px;display:flex;flex-direction:column;gap:8px;">
+              <label class="field-label" style="margin:0;" for="nd-hist-input">随手记一条推进 / 想法</label>
+              <div style="display:flex;gap:6px;align-items:flex-end;">
+                <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="刚试了什么、卡在哪、或想到什么新切口..."></textarea>
+                <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
+              </div>
             </div>
 
-            <!-- Reverse-Chronological Full Analysis History -->
+            <!-- Collapsible Reverse-Chronological History (Shows Latest 2 by Default) -->
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:500;color:var(--ink-muted);">完整分析与推进历史 (${history.length})</span>
+                <span style="font-size:12px;font-weight:500;color:var(--ink-muted);">推进历史 (${history.length})</span>
+                ${history.length > 2 ? `
+                  <button type="button" class="btn-ghost btn-xs" id="nd-toggle-all-hist" style="padding:1px 6px;min-height:22px;color:var(--sage);">
+                    ${showAllHistory ? '收起旧记录' : `展开全部 (${history.length})`}
+                  </button>
+                ` : ''}
               </div>
               ${history.length === 0 ? `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无历史记录</p>` : `
                 <div class="timeline">
-                  ${history.slice().reverse().map(h => `
+                  ${visibleHistory.map(h => `
                     <div class="timeline-item">
                       <span class="timeline-dot"></span>
                       <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${formatTime(h.at)}${h.source ? ` · ${esc(h.source)}` : ''}</div>
                       <div style="font-size:13px;color:var(--ink-secondary);line-height:1.58;white-space:pre-wrap;">${esc(h.content)}</div>
-                      ${h.next_step ? `<div style="font-size:11px;color:var(--sage);margin-top:3px;">抓手：${esc(h.next_step)}</div>` : ''}
+                      ${h.next_step ? `<div style="font-size:11px;color:var(--sage);margin-top:3px;">下一步：${esc(h.next_step)}</div>` : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -12973,36 +13499,27 @@ ${domainRule}
                 </div>
               </div>
             ` : ''}
-
-            <!-- Collapsible Node Meta Edit & Delete -->
-            <details class="card-soft" id="nd-meta-details">
-              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
-                <span>修改节点短语、表述、父子关系或删除</span>
-                <span>${ICONS.chevronRight}</span>
-              </summary>
-              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
-                <input id="nd-meta-title" class="input" style="font-size:13px;" value="${esc(node.short_title)}" placeholder="画布短语" />
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                  <input id="nd-meta-tree" class="input" style="font-size:13px;" value="${esc(node.tree_label)}" placeholder="所属树标签" ${node.is_meta ? 'disabled' : ''} />
-                  <input id="nd-meta-parallel" class="input" style="font-size:13px;" value="${esc(node.parallel_group || '')}" placeholder="并列组名（选填）" />
-                </div>
-                ${!node.is_meta ? `
-                  <select id="nd-meta-parent" class="select" style="font-size:13px;">
-                    <option value="">独立顶层大问题</option>
-                    ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>挂于：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
-                  </select>
-                ` : ''}
-                <textarea id="nd-meta-raw" class="textarea" rows="2" placeholder="原始问题表述">${esc(node.raw_problem)}</textarea>
-                <div style="display:flex;gap:8px;">
-                  <button type="button" class="btn btn-primary btn-xs" style="flex:1;" id="nd-meta-save">保存修改</button>
-                  ${!node.is_meta ? `<button type="button" class="btn btn-terra btn-xs" id="nd-meta-del">删除节点</button>` : ''}
-                </div>
-              </div>
-            </details>
           </div>
         `);
 
-        document.getElementById('m-close').onclick = closeModal;
+        document.getElementById('m-close').onclick = closeCurrentModal;
+
+        const toggleEditMetaBtn = document.getElementById('nd-toggle-edit-meta');
+        if (toggleEditMetaBtn) {
+          toggleEditMetaBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, editMetaMode: !editMetaMode, moreMenuOpen: false });
+        }
+        const toggleMoreBtn = document.getElementById('nd-toggle-more');
+        if (toggleMoreBtn) {
+          toggleMoreBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, moreMenuOpen: !moreMenuOpen, editMetaMode: false });
+        }
+        const metaCancelBtn = document.getElementById('nd-meta-cancel');
+        if (metaCancelBtn) {
+          metaCancelBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, editMetaMode: false });
+        }
+        const toggleAllHistBtn = document.getElementById('nd-toggle-all-hist');
+        if (toggleAllHistBtn) {
+          toggleAllHistBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, showAllHistory: !showAllHistory });
+        }
 
         const unfreezeSelf = document.getElementById('nd-unfreeze-self');
         if (unfreezeSelf) {
@@ -13050,14 +13567,25 @@ ${domainRule}
           };
         });
 
+        const reopenSelf = () => {
+          const cur = state.forestNodes.find(x => x.id === node.id);
+          if (cur) openForestNodeDrawer(cur, { _trackedOpen: true });
+        };
+
         const addObsBtn = document.getElementById('nd-add-obs');
         if (addObsBtn) {
-          addObsBtn.onclick = () => openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'observation' });
+          addObsBtn.onclick = () => {
+            pushModalReturn(reopenSelf);
+            openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'observation' });
+          };
         }
 
         const convClearBtn = document.getElementById('nd-convert-clear');
         if (convClearBtn) {
-          convClearBtn.onclick = () => openConvertToClearModal(node);
+          convClearBtn.onclick = () => {
+            pushModalReturn(reopenSelf);
+            openConvertToClearModal(node);
+          };
         }
 
         const archBtn = document.getElementById('nd-archive-node');
@@ -13067,29 +13595,17 @@ ${domainRule}
             trackActivity('forest', 'node_archive', node.id, { source: 'fuzzy_drawer' });
             closeModal();
             renderForestTab();
-            showToast('已无痛归档，移出活跃问题树');
+            showToast('已归档，移出活跃问题树');
           };
         }
 
-        // Wire prominent top Quick Edit & Quick Delete & Root Desire buttons
-        const quickEditBtn = document.getElementById('nd-quick-edit');
-        if (quickEditBtn) {
-          quickEditBtn.onclick = () => {
-            const det = document.getElementById('nd-meta-details');
-            if (det) {
-              det.open = true;
-              det.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              setTimeout(() => document.getElementById('nd-meta-title')?.focus(), 120);
-            }
-          };
-        }
         const quickDelBtn = document.getElementById('nd-quick-del');
         if (quickDelBtn) {
           let quickDelArmed = false;
           quickDelBtn.onclick = () => {
             if (!quickDelArmed) {
               quickDelArmed = true;
-              quickDelBtn.innerHTML = '<span>确认删</span>';
+              quickDelBtn.textContent = '再点一次确认删除';
               return;
             }
             deleteForestNodeOptimistic(node.id);
@@ -13101,7 +13617,10 @@ ${domainRule}
         }
         const rootAddDesireBtn = document.getElementById('nd-root-add-desire');
         if (rootAddDesireBtn) {
-          rootAddDesireBtn.onclick = () => openDesireEditorModal(node);
+          rootAddDesireBtn.onclick = () => {
+            pushModalReturn(reopenSelf);
+            openDesireEditorModal(node);
+          };
         }
 
         // Status switcher (todo / doing / done)
@@ -13125,23 +13644,33 @@ ${domainRule}
             const updated = updateForestNodeOptimistic(node.id, { refined_problem: null });
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-            showToast('已退回原始模糊表述');
+            showToast('已退回原始表述');
           };
         }
 
-        // Inline Edit 15-min micro step
+        // In-App Modal Edit Next Step (ZERO native window.prompt!)
         const editStepBtn = document.getElementById('nd-edit-step');
         if (editStepBtn) {
           editStepBtn.onclick = () => {
-            const next = window.prompt('设定 15 分钟内可启动的最小抓手：', node.next_micro_step || '');
-            if (next === null) return;
-            const updated = updateForestNodeOptimistic(node.id, {
-              next_micro_step: next.trim() || null,
-              last_touched_at: new Date().toISOString()
+            pushModalReturn(reopenSelf);
+            openInlineInputModal({
+              title: '编辑下一步抓手',
+              label: '写一个 10–15 分钟内可以立刻动手的最小动作（留空可清除）',
+              placeholder: '例如：先在草稿纸列出最核心的 2 个疑问',
+              initialValue: node.next_micro_step || '',
+              confirmText: '保存抓手',
+              onConfirm: (nextVal) => {
+                const updated = updateForestNodeOptimistic(node.id, {
+                  next_micro_step: nextVal || null,
+                  last_touched_at: new Date().toISOString()
+                });
+                scheduleIgnitionPreheat();
+                renderForestTab();
+                clearModalStack();
+                openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
+                showToast(nextVal ? '已更新下一步抓手' : '已清除下一步抓手');
+              }
             });
-            scheduleIgnitionPreheat();
-            renderForestTab();
-            openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
           };
         }
 
@@ -13152,8 +13681,8 @@ ${domainRule}
             const nowIso = new Date().toISOString();
             const nextHist = [...history, {
               at: nowIso,
-              source: '完成抓手',
-              content: `✓ 完成 15 分钟抓手：${node.next_micro_step}`,
+              source: '完成一步',
+              content: `✓ 完成下一步：${node.next_micro_step}`,
               next_step: ''
             }];
             const updated = updateForestNodeOptimistic(node.id, {
@@ -13166,7 +13695,7 @@ ${domainRule}
             scheduleIgnitionPreheat();
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-            showToast('已完成这一步，真实战果已写入推进史');
+            showToast('已完成这一步，已写入推进历史');
           };
         }
 
@@ -13174,7 +13703,7 @@ ${domainRule}
         document.getElementById('nd-hist-add').onclick = () => {
           const val = document.getElementById('nd-hist-input').value.trim();
           if (!val) {
-            showToast('先写一句推进记录或观察');
+            showToast('先写一句推进记录或想法');
             return;
           }
           const nowIso = new Date().toISOString();
@@ -13188,13 +13717,16 @@ ${domainRule}
           scheduleIgnitionPreheat();
           renderForestTab();
           openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-          showToast('已记入历史脉络');
+          showToast('已记入推进历史');
         };
 
         // Quick Add Child
         const addChildBtn = document.getElementById('nd-add-child');
         if (addChildBtn) {
-          addChildBtn.onclick = () => openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'problem' });
+          addChildBtn.onclick = () => {
+            pushModalReturn(reopenSelf);
+            openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'problem' });
+          };
         }
 
         // Open child node
@@ -13341,63 +13873,49 @@ ${domainRule}
           };
         }
 
-        // Meta Save & 2-Step Delete
-        document.getElementById('nd-meta-save').onclick = () => {
-          const newTitle = document.getElementById('nd-meta-title').value.trim();
-          const newRaw = document.getElementById('nd-meta-raw').value.trim();
-          const newTree = document.getElementById('nd-meta-tree').value.trim() || node.tree_label;
-          const newParallel = document.getElementById('nd-meta-parallel').value.trim() || null;
-          const parentSel = document.getElementById('nd-meta-parent');
-          const newParent = parentSel ? (parentSel.value || null) : node.parent_id;
+        // Meta Save (only present when editMetaMode is toggled open!)
+        const metaSaveBtn = document.getElementById('nd-meta-save');
+        if (metaSaveBtn) {
+          metaSaveBtn.onclick = () => {
+            const newTitle = document.getElementById('nd-meta-title').value.trim();
+            const newRaw = document.getElementById('nd-meta-raw').value.trim();
+            const newTree = document.getElementById('nd-meta-tree').value.trim() || node.tree_label;
+            const newParallel = document.getElementById('nd-meta-parallel').value.trim() || null;
+            const parentSel = document.getElementById('nd-meta-parent');
+            const newParent = parentSel ? (parentSel.value || null) : node.parent_id;
 
-          if (!newTitle || !newRaw) {
-            showToast('短语和原始表述不能为空');
-            return;
-          }
-          const nodeMap = new Map(state.forestNodes.map(n => [n.id, n]));
-          if (!node.is_meta && wouldCreateForestCycle(node.id, newParent, nodeMap)) {
-            showToast('不能将节点挂到自己的子节点下');
-            return;
-          }
-
-          const updated = updateForestNodeOptimistic(node.id, {
-            short_title: newTitle,
-            raw_problem: newRaw,
-            tree_label: node.is_meta ? node.tree_label : newTree,
-            parallel_group: newParallel,
-            parent_id: node.is_meta ? null : newParent
-          });
-          scheduleIgnitionPreheat();
-          renderForestTab();
-          openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-          showToast('节点信息已保存');
-        };
-
-        const delBtn = document.getElementById('nd-meta-del');
-        if (delBtn) {
-          let confirmArmed = false;
-          delBtn.onclick = () => {
-            if (!confirmArmed) {
-              confirmArmed = true;
-              delBtn.textContent = '确认永久删除';
+            if (!newTitle || !newRaw) {
+              showToast('标题和详细表述不能为空');
               return;
             }
-            deleteForestNodeOptimistic(node.id);
+            const nodeMap = new Map(state.forestNodes.map(n => [n.id, n]));
+            if (!node.is_meta && wouldCreateForestCycle(node.id, newParent, nodeMap)) {
+              showToast('不能将节点挂到自己的子节点下');
+              return;
+            }
+
+            const updated = updateForestNodeOptimistic(node.id, {
+              short_title: newTitle,
+              raw_problem: newRaw,
+              tree_label: node.is_meta ? node.tree_label : newTree,
+              parallel_group: newParallel,
+              parent_id: node.is_meta ? null : newParent
+            });
             scheduleIgnitionPreheat();
-            closeModal();
             renderForestTab();
-            showToast('节点已移除（其子节点已保留为独立节点）');
+            openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, editMetaMode: false });
+            showToast('节点信息已保存');
           };
         }
       }
 
       // =====================================================================
-      // 12C. SPACE 4: 内阁大议 (PERIODIC CROSS-ENGINE COLLISION INBOX)
+      // 12C. SPACE 4: 灵感联结 (PERIODIC CROSS-ENGINE SUGGESTION INBOX)
       // =====================================================================
       const PROPOSAL_META = {
-        card_to_forest: { label: '以积累解难题', badgeClass: '' },
-        forest_to_anchor: { label: '以森林喂渴望', badgeClass: 'terra' },
-        forest_to_card: { label: '以森林沉淀积累', badgeClass: '' }
+        card_to_forest: { label: '卡片启发问题', badgeClass: '' },
+        forest_to_anchor: { label: '问题提炼渴望', badgeClass: 'terra' },
+        forest_to_card: { label: '问题沉淀卡片', badgeClass: '' }
       };
 
       function renderCabinetTab() {
@@ -13411,11 +13929,11 @@ ${domainRule}
         const cardsHtml = currentList.length === 0 ? `
           <div class="done-stage anim-up" style="padding:36px 16px;">
             <div class="done-icon">${ICONS.cabinet}</div>
-            <h2 style="margin:0 0 8px;font-size:17px;font-weight:600;">${state.cabinet.tab === 'pending' ? '当前暂无待批红提案' : '暂无已处理记录'}</h2>
+            <h2 style="margin:0 0 8px;font-size:17px;font-weight:600;">${state.cabinet.tab === 'pending' ? '当前暂无待确认建议' : '暂无已处理记录'}</h2>
             <p style="margin:0;font-size:13px;color:var(--ink-muted);max-width:280px;line-height:1.65;">
               ${state.cabinet.tab === 'pending'
-                ? '两大引擎平时各自安静运转。积攒一些素材后，点上方「发起定期碰撞」，内阁会两阶段粗筛，宁缺毋滥呈递 3–5 条高价值提案。'
-                : '批红采纳或驳回的提案都会保留在这里备查。'}
+                ? '问题森林与日积月累平时各自安静运转。积攒一些内容后，点上方「发现新关联」，AI 会为你挑出 3–5 条真正有启发价值的跨模块建议。'
+                : '采纳或跳过的关联建议都会保留在这里备查。'}
             </p>
           </div>
         ` : currentList.map(prop => {
@@ -13433,53 +13951,80 @@ ${domainRule}
           if (prop.proposal_type === 'card_to_forest') {
             bodyHtml = isEditing ? `
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <textarea id="cab-ed-entry" class="textarea" rows="3" placeholder="追加到森林节点历史分析的内容">${esc(d.analysis_entry || '')}</textarea>
-                <input id="cab-ed-step" class="input" style="font-size:13px;" value="${esc(d.suggested_next_step || '')}" placeholder="可选：更新为 15 分钟抓手" />
+                <div>
+                  <label class="field-label" for="cab-ed-entry">补充到问题节点的思路</label>
+                  <textarea id="cab-ed-entry" class="textarea" rows="3" placeholder="追加到问题推进史里的启发内容">${esc(d.analysis_entry || '')}</textarea>
+                </div>
+                <div>
+                  <label class="field-label" for="cab-ed-step">建议下一步（选填）</label>
+                  <input id="cab-ed-step" class="input" style="font-size:13px;" value="${esc(d.suggested_next_step || '')}" placeholder="可选：更新为下一步抓手" />
+                </div>
               </div>
             ` : `
               <div class="card-soft" style="padding:11px 12px;font-size:13px;line-height:1.6;color:var(--ink-secondary);">
-                ${refCard ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:4px;">来源保鲜卡：${esc(refCard.front_fact.slice(0, 36))}</div>` : ''}
-                ${refNode ? `<div style="font-size:11px;color:var(--sage);margin-bottom:6px;">目标节点：${esc(refNode.tree_label)} · ${esc(refNode.short_title)}</div>` : ''}
+                ${refCard ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:4px;">来源卡片：${esc(refCard.front_fact.slice(0, 36))}</div>` : ''}
+                ${refNode ? `<div style="font-size:11px;color:var(--sage);margin-bottom:6px;">目标问题：${esc(refNode.tree_label)} · ${esc(refNode.short_title)}</div>` : ''}
                 <div>${esc(d.analysis_entry || prop.summary)}</div>
-                ${d.suggested_next_step ? `<div style="font-size:12px;color:var(--sage);margin-top:6px;">建议抓手：${esc(d.suggested_next_step)}</div>` : ''}
+                ${d.suggested_next_step ? `<div style="font-size:12px;color:var(--sage);margin-top:6px;">建议下一步：${esc(d.suggested_next_step)}</div>` : ''}
               </div>
             `;
           } else if (prop.proposal_type === 'forest_to_anchor') {
             bodyHtml = isEditing ? `
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <textarea id="cab-ed-anc-raw" class="textarea" rows="2" placeholder="大白话渴望画面">${esc(d.anchor_raw_text || '')}</textarea>
-                <input id="cab-ed-anc-pol" class="input" style="font-size:13px;" value="${esc(d.anchor_polished_text || '')}" placeholder="可选凝练版" />
-                <input id="cab-ed-anc-tags" class="input" style="font-size:13px;" value="${esc((d.scene_tags || []).join(', '))}" placeholder="适用时段/场景标签" />
+                <div>
+                  <label class="field-label" for="cab-ed-anc-raw">渴望画面</label>
+                  <textarea id="cab-ed-anc-raw" class="textarea" rows="3" placeholder="大白话写下解决后的渴望画面">${esc(d.anchor_raw_text || '')}</textarea>
+                </div>
+                <div>
+                  <label class="field-label" for="cab-ed-anc-pol">凝练版（选填）</label>
+                  <input id="cab-ed-anc-pol" class="input" style="font-size:13px;" value="${esc(d.anchor_polished_text || '')}" placeholder="更短的一句话版本" />
+                </div>
+                <div>
+                  <label class="field-label" for="cab-ed-anc-tags">适用时段 / 场景标签</label>
+                  <input id="cab-ed-anc-tags" class="input" style="font-size:13px;" value="${esc((d.scene_tags || []).join(', '))}" placeholder="用逗号分隔" />
+                </div>
               </div>
             ` : `
               <div class="card-soft" style="padding:11px 12px;font-size:13px;line-height:1.6;">
-                ${refNode ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:5px;">挂到树顶：${esc(refNode.tree_label)} · ${esc(refNode.short_title)}</div>` : ''}
+                ${refNode ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:5px;">关联问题：${esc(refNode.tree_label)} · ${esc(refNode.short_title)}</div>` : ''}
                 <div style="color:var(--ink);font-weight:500;">${esc(d.anchor_raw_text || prop.summary)}</div>
-                ${d.anchor_polished_text && d.anchor_polished_text !== d.anchor_raw_text ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">凝练票拟：${esc(d.anchor_polished_text)}</div>` : ''}
+                ${d.anchor_polished_text && d.anchor_polished_text !== d.anchor_raw_text ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">凝练版：${esc(d.anchor_polished_text)}</div>` : ''}
               </div>
             `;
           } else {
             // forest_to_card
             bodyHtml = isEditing ? `
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <textarea id="cab-ed-front" class="textarea" rows="2" placeholder="事实 / 实战场景">${esc(d.front_fact || '')}</textarea>
-                <textarea id="cab-ed-anchor" class="textarea" rows="2" placeholder="最初大白话体悟">${esc(d.back_anchor || '')}</textarea>
+                <div>
+                  <label class="field-label" for="cab-ed-front">场景 / 事实</label>
+                  <textarea id="cab-ed-front" class="textarea" rows="3" placeholder="事实或实战经历">${esc(d.front_fact || '')}</textarea>
+                </div>
+                <div>
+                  <label class="field-label" for="cab-ed-anchor">最初触动</label>
+                  <textarea id="cab-ed-anchor" class="textarea" rows="2" placeholder="大白话写下当时的体悟">${esc(d.back_anchor || '')}</textarea>
+                </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                  <input id="cab-ed-evo" class="input" style="font-size:13px;" value="${esc((d.evolution_tags || []).join('、'))}" placeholder="初始认识（最多3条，顿号分隔）" />
-                  <input id="cab-ed-dom" class="input" style="font-size:13px;" value="${esc(d.domain_tag || '')}" placeholder="底层学科大类" />
+                  <div>
+                    <label class="field-label" for="cab-ed-evo">核心认识</label>
+                    <input id="cab-ed-evo" class="input" style="font-size:13px;" value="${esc((d.evolution_tags || []).join('、'))}" placeholder="最多 3 条，顿号分隔" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="cab-ed-dom">分类</label>
+                    <input id="cab-ed-dom" class="input" style="font-size:13px;" value="${esc(d.domain_tag || '')}" placeholder="如：心理学 / 经济学" />
+                  </div>
                 </div>
               </div>
             ` : `
               <div class="card-soft" style="padding:11px 12px;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:5px;">
-                ${refNode ? `<div style="font-size:11px;color:var(--ink-muted);">来自森林节点：${esc(refNode.tree_label)} · ${esc(refNode.short_title)}</div>` : ''}
+                ${refNode ? `<div style="font-size:11px;color:var(--ink-muted);">来自问题：${esc(refNode.tree_label)} · ${esc(refNode.short_title)}</div>` : ''}
                 <div><strong style="color:var(--ink);">事实：</strong>${esc(d.front_fact || '')}</div>
                 <div style="color:var(--ink-muted);"><strong>感受：</strong>${esc(d.back_anchor || '')}</div>
-                <div style="font-size:12px;color:var(--sage);">认识：${esc((d.evolution_tags || []).join(' / ') || '待孵化')} · 类别：${esc(normalizeDomainLabel(d.domain_tag))}</div>
+                <div style="font-size:12px;color:var(--sage);">认识：${esc((d.evolution_tags || []).join(' / ') || '待补充')} · 类别：${esc(normalizeDomainLabel(d.domain_tag))}</div>
               </div>
             `;
           }
 
-          const statusLabelMap = { approved: '已批红采纳', edited: '微调后采纳', rejected: '已驳回留待日后' };
+          const statusLabelMap = { approved: '已采纳', edited: '修改后采纳', rejected: '暂不需要' };
 
           return `
             <div class="proposal-card anim-up">
@@ -13491,9 +14036,9 @@ ${domainRule}
               ${bodyHtml}
               ${prop.status === 'pending' ? `
                 <div class="tri-approve-grid">
-                  <button type="button" class="btn btn-primary btn-xs" data-cab-approve="${esc(prop.id)}">${isEditing ? '确认微调生效' : '采纳生效'}</button>
-                  <button type="button" class="btn btn-soft btn-xs" data-cab-edit="${esc(prop.id)}">${isEditing ? '取消微调' : '微调后采纳'}</button>
-                  <button type="button" class="btn btn-ghost btn-xs tri-approve-keep" data-cab-reject="${esc(prop.id)}">保留原样，驳回留待日后</button>
+                  <button type="button" class="btn btn-primary btn-xs" data-cab-approve="${esc(prop.id)}">${isEditing ? '确认修改并采纳' : '采纳'}</button>
+                  <button type="button" class="btn btn-soft btn-xs" data-cab-edit="${esc(prop.id)}">${isEditing ? '取消修改' : '修改后采纳'}</button>
+                  <button type="button" class="btn btn-ghost btn-xs tri-approve-keep" data-cab-reject="${esc(prop.id)}">暂不需要</button>
                 </div>
               ` : `
                 <div style="margin-top:10px;font-size:12px;color:var(--ink-muted);display:flex;justify-content:space-between;">
@@ -13508,20 +14053,20 @@ ${domainRule}
         container.innerHTML = `
           <div class="page-header" style="margin-bottom:10px;">
             <div>
-              <h1 class="page-title">内阁大议</h1>
-              <p class="page-sub">手动发起两阶段跨引擎碰撞 · 宁缺毋滥</p>
+              <h1 class="page-title">灵感联结</h1>
+              <p class="page-sub">发现卡片与问题树之间的隐藏关联 · 宁缺毋滥</p>
             </div>
-            <button type="button" class="btn btn-primary btn-xs" id="btn-cab-run" ${state.cabinet.running ? 'disabled' : ''}>
-              ${ICONS.sparkle} <span>${state.cabinet.running ? '两阶段碰撞中...' : '发起定期碰撞'}</span>
+            <button type="button" class="btn btn-primary btn-xs" id="btn-cab-run" style="white-space:nowrap;flex-shrink:0;" ${state.cabinet.running ? 'disabled' : ''}>
+              ${ICONS.sparkle} <span>${state.cabinet.running ? '正在扫描...' : '发现新关联'}</span>
             </button>
           </div>
 
           <div style="margin-bottom:12px;">
-            ${renderAiExtraPromptHtml('cab-col-extra', '例如：重点看看科研节点与心理学卡片间有没有反常识火花（优先按此碰撞）', state.cabinet.extraPrompt)}
+            ${renderAiExtraPromptHtml('cab-col-extra', '例如：重点看看科研问题与心理学卡片之间有没有反常识启发（选填）', state.cabinet.extraPrompt)}
           </div>
 
           <div class="seg-bar" role="tablist">
-            <button type="button" class="seg-btn ${state.cabinet.tab === 'pending' ? 'active' : ''}" data-cab-tab="pending">待批红 (${pendingList.length})</button>
+            <button type="button" class="seg-btn ${state.cabinet.tab === 'pending' ? 'active' : ''}" data-cab-tab="pending">待确认 (${pendingList.length})</button>
             <button type="button" class="seg-btn ${state.cabinet.tab === 'resolved' ? 'active' : ''}" data-cab-tab="resolved">已处理 (${resolvedList.length})</button>
           </div>
 
@@ -13549,8 +14094,8 @@ ${domainRule}
             const list = await aiRunPeriodicCollision(customPrompt);
             state.cabinet.tab = 'pending';
             showToast(list.length > 0
-              ? `内阁大议呈递了 ${list.length} 条高价值碰撞提案`
-              : '两阶段粗筛后暂无强火花，宁缺毋滥未强凑提案');
+              ? `发现了 ${list.length} 条高价值跨模块建议`
+              : '扫描后暂无强关联，宁缺毋滥未强凑建议');
           } catch (err) {
             showToast(err.message || '定期碰撞调用失败', 4200);
           } finally {
@@ -13577,7 +14122,7 @@ ${domainRule}
             trackActivity('cabinet', 'ai_decision', pid, { feature: 'collision_' + prop.proposal_type, decision: 'rejected' });
             state.cabinet.editingId = null;
             renderCabinetTab();
-            showToast('已驳回留待日后');
+            showToast('已标记暂不需要');
           };
         });
 
@@ -13654,7 +14199,7 @@ ${domainRule}
                 if (createdCard) runSilentCrossDomainMatch(createdCard);
                 buildTodayQueue();
                 renderLibraryTab();
-                showToast('已沉淀为标准保鲜卡，明天进入复习队列');
+                showToast('已沉淀为卡片，明天进入复习队列');
               }
 
               const decision = isEditing ? 'edited' : 'approved';
@@ -14038,7 +14583,6 @@ ${domainRule}
             <div class="rev-scene-ref" style="padding:13px 15px;">
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--ink-muted);margin-bottom:5px;">
                 <span>场景 / 事实</span>
-                <span class="lock-badge" aria-label="原始记录">${ICONS.lock}</span>
               </div>
               <p class="muted-body-text" style="font-size:13.5px;margin:0;">${esc(latest.front_fact)}</p>
             </div>
@@ -14047,7 +14591,6 @@ ${domainRule}
             <div class="rev-hero-card" style="padding:14px 16px;">
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink-secondary);margin-bottom:6px;">
                 <span style="font-weight:600;">最初触动</span>
-                <span class="lock-badge" aria-label="原始触动">${ICONS.lock}</span>
               </div>
               <p class="fact-hero-text" style="font-size:15px;margin:0;">${esc(latest.back_anchor)}</p>
             </div>
@@ -14064,13 +14607,15 @@ ${domainRule}
             </div>
 
             ${linked ? `
-              <div role="button" tabindex="0" id="m-detail-cross" style="padding:12px 13px;border-radius:14px;background:var(--terra-soft);border:1px solid var(--terra-border);cursor:pointer;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <div style="padding:12px 13px;border-radius:14px;background:var(--terra-soft);border:1px solid var(--terra-border);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                   <span style="font-size:11px;color:var(--terra);font-weight:500;">✦ 跨领域相似卡 · 来自「${esc(normalizeDomainLabel(linked.domain_tag))}」</span>
-                  <button type="button" class="btn-ghost btn-xs" id="m-btn-rematch-cross" style="padding:1px 6px;min-height:22px;color:var(--terra);">重配</button>
+                  <button type="button" class="btn-ghost btn-xs" id="m-btn-rematch-cross" style="padding:2px 7px;min-height:24px;color:var(--terra);flex-shrink:0;">重配</button>
                 </div>
-                ${latest.cross_link_hint && latest.cross_link_hint.includes('≈') ? `<div style="font-size:12px;color:var(--ink);font-weight:500;margin-bottom:4px;">${esc(latest.cross_link_hint)}</div>` : ''}
-                <p class="line-clamp-2" style="margin:0;font-size:12px;color:var(--ink-secondary);">${esc(linked.front_fact)}</p>
+                <div role="button" tabindex="0" id="m-detail-cross" style="cursor:pointer;padding:6px 8px;margin:-4px -6px -4px -6px;border-radius:10px;">
+                  ${latest.cross_link_hint && latest.cross_link_hint.includes('≈') ? `<div style="font-size:12px;color:var(--ink);font-weight:500;margin-bottom:4px;">${esc(latest.cross_link_hint)}</div>` : ''}
+                  <p class="line-clamp-2" style="margin:0;font-size:12px;color:var(--ink-secondary);">${esc(linked.front_fact)} <span style="color:var(--terra);margin-left:4px;">查看 ›</span></p>
+                </div>
               </div>
             ` : `
               <button type="button" class="btn btn-soft btn-xs btn-block" id="m-btn-find-cross" style="justify-content:center;">
@@ -14512,13 +15057,20 @@ ${domainRule}
         const slotPct = (k) => Math.round((m.slots[k] / m.totalSlot) * 100);
         const keptOrRejected = m.aiDecisions.kept_raw + m.aiDecisions.rejected;
 
+        const matchedPreset = AI_PRESETS.find(p =>
+          p.id !== 'custom' &&
+          cleanBaseUrl(p.baseUrl) === cleanBaseUrl(state.aiConfig.baseUrl) &&
+          p.model === String(state.aiConfig.model || '').trim()
+        );
+        const activePresetId = matchedPreset ? matchedPreset.id : (state.aiConfig.baseUrl ? 'custom' : state.aiConfig.preset);
+
         container.innerHTML = `
           <div class="page-header">
-            <h1 class="page-title">设置与复盘</h1>
+            <h1 class="page-title">设置</h1>
           </div>
 
           <div class="settings-stack">
-            <!-- 1. Local AI Settings (Moved to TOP per v3.0: auto-open if unconfigured, single-row collapsed when configured) -->
+            <!-- 1. Local AI Settings (TOP: auto-open if unconfigured, single-row collapsed when configured) -->
             <details id="settings-ai-details" class="card" ${!aiReady ? 'open' : ''}>
               <summary class="settings-collapse-summary">
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -14535,7 +15087,7 @@ ${domainRule}
 
                 <div class="preset-grid" id="ai-presets">
                   ${AI_PRESETS.map(p => `
-                    <button type="button" class="preset-chip ${state.aiConfig.preset === p.id ? 'active' : ''}" data-preset="${p.id}">${p.label}</button>
+                    <button type="button" class="preset-chip ${activePresetId === p.id ? 'active' : ''}" data-preset="${p.id}">${p.label}</button>
                   `).join('')}
                 </div>
 
@@ -14642,16 +15194,110 @@ ${domainRule}
               </details>
             </div>
 
-            <!-- 3. Observer Review Board + AI System Tuning + Backup (Strictly Neutral, Zero Anxiety) -->
-            <div class="card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                <h2 style="margin:0;font-size:15px;font-weight:600;">观察者复盘与备份</h2>
-                <span style="font-size:11px;color:var(--ink-muted);">纯观察视角 · 无打分</span>
-              </div>
-              <p style="margin:0 0 10px;font-size:12px;color:var(--ink-muted);line-height:1.55;">
-                静默记录 6 大模块轨迹，用来校准最适合你的节奏，而非考核自己。
-              </p>
+            <!-- 3. Collapsible Observer Review Board (Keeps Settings clean on 1 screen; 4-metric glanceable summary) -->
+            <details id="settings-observer-details" class="card" ${state.lab.panelOpen ? 'open' : ''}>
+              <summary class="settings-collapse-summary" style="align-items:flex-start;">
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                    <h2 style="margin:0;font-size:15px;font-weight:600;">观察者复盘</h2>
+                    <span style="font-size:11px;color:var(--ink-muted);">纯观察 · 无打分</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--ink-muted);font-variant-numeric:tabular-nums;">
+                    卡片 ${state.cards.length} · 问题节点 ${state.forestNodes.length} · 渴望 ${state.desireAnchors.length} · 轨迹 ${m.logs.length}
+                  </div>
+                </div>
+                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;margin-top:2px;">${ICONS.chevronRight}</span>
+              </summary>
 
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);">
+                <p style="margin:0 0 10px;font-size:12px;color:var(--ink-muted);line-height:1.55;">
+                  静默记录各模块轨迹，用来校准最适合你的节奏，而非考核自己。
+                </p>
+
+                <div class="seg-bar" style="margin-bottom:12px;" role="tablist">
+                  <button type="button" class="seg-btn ${state.lab.range === '7d' ? 'active' : ''}" data-lab-range="7d">近 7 天</button>
+                  <button type="button" class="seg-btn ${state.lab.range === '30d' ? 'active' : ''}" data-lab-range="30d">近 30 天</button>
+                  <button type="button" class="seg-btn ${state.lab.range === 'all' ? 'active' : ''}" data-lab-range="all">全部</button>
+                </div>
+
+                <div class="stat-grid" style="margin-top:0;">
+                  <div class="stat-box"><div class="stat-val">${state.cards.length}</div><div class="stat-lbl">卡片</div></div>
+                  <div class="stat-box"><div class="stat-val">${state.forestNodes.length}</div><div class="stat-lbl">森林节点</div></div>
+                  <div class="stat-box"><div class="stat-val">${state.desireAnchors.length}</div><div class="stat-lbl">渴望锚点</div></div>
+                  <div class="stat-box"><div class="stat-val">${m.logs.length}</div><div class="stat-lbl">区间轨迹</div></div>
+                </div>
+
+                <!-- Time-of-day Activity Rhythm Bars -->
+                <div class="card-soft" style="padding:12px 13px;margin-bottom:10px;">
+                  <div style="font-size:12px;font-weight:500;color:var(--ink-secondary);margin-bottom:8px;">自然活跃时段分布</div>
+                  <div class="obs-bar-row">
+                    <span style="width:36px;color:var(--ink-muted);">清晨</span>
+                    <div class="obs-bar-track"><div class="obs-bar-fill" style="width:${slotPct('morning')}%"></div></div>
+                    <span style="width:40px;text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${m.slots.morning}</span>
+                  </div>
+                  <div class="obs-bar-row">
+                    <span style="width:36px;color:var(--ink-muted);">白天</span>
+                    <div class="obs-bar-track"><div class="obs-bar-fill" style="width:${slotPct('daytime')}%"></div></div>
+                    <span style="width:40px;text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${m.slots.daytime}</span>
+                  </div>
+                  <div class="obs-bar-row" style="margin-bottom:0;">
+                    <span style="width:36px;color:var(--ink-muted);">晚间</span>
+                    <div class="obs-bar-track"><div class="obs-bar-fill" style="width:${slotPct('evening')}%"></div></div>
+                    <span style="width:40px;text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${m.slots.evening}</span>
+                  </div>
+                </div>
+
+                <!-- Calm Cross-Engine Observations -->
+                <div class="card-soft" style="padding:12px 13px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink-secondary);line-height:1.6;">
+                  <div><strong style="color:var(--ink);">点火与顺势启动：</strong>展示 ${m.ignViews} 次 · 换条 ${m.ignSwitches} 次 · 5 分钟内顺势进入行动 ${m.ignFollowups} 次</div>
+                  <div><strong style="color:var(--ink);">问题森林脉动：</strong>进行中 ${m.forestActive} · 未进行 ${m.forestFuzzy} · 已完成 ${m.forestSolved} · 区间完成小抓手 ${m.forestStepsDone} 次</div>
+                  <div><strong style="color:var(--ink);">日积月累流畅度：</strong>区间复习 ${m.revLogs.length} 次 · 回想均时 ${m.avgFront}s · 模糊率 ${m.fuzzRate}%</div>
+                  <div><strong style="color:var(--ink);">AI 建议采纳分布：</strong>采纳 ${m.aiDecisions.approved} · 微调 ${m.aiDecisions.edited} · 保留原样/跳过 ${keptOrRejected}</div>
+                  ${m.quietNodes.length ? `
+                    <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
+                      <div style="color:var(--ink-muted);margin-bottom:4px;">静置超过 14 天的节点（想看时点一下即可）：</div>
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        ${m.quietNodes.map(q => `
+                          <button type="button" class="preset-chip" data-obs-node="${esc(q.node.id)}" style="font-size:11px;padding:4px 9px;">
+                            ${esc(q.node.short_title)} · ${q.quietDays}天
+                          </button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Observer Actions & In-App AI System Tuning -->
+                <div style="display:flex;flex-direction:column;gap:9px;">
+                  <button type="button" class="btn btn-sage-soft btn-sm btn-block" id="btn-export-md">
+                    一键导出 AI 系统体检包 (Markdown / JSON)
+                  </button>
+
+                  <button type="button" class="btn btn-soft btn-sm btn-block" id="btn-lab-tune" ${state.lab.tuningLoading ? 'disabled' : ''}>
+                    ${ICONS.sparkle} <span>${state.lab.tuningLoading ? '正在审阅行为轨迹...' : 'AI 生成系统调参建议'}</span>
+                  </button>
+                  ${renderAiExtraPromptHtml('lab-tune-extra', '例如：帮我看每日上限设 50 张是不是太高，或哪些停滞节点该拆小（优先按此分析）', state.lab.tuningExtraPrompt)}
+
+                  ${state.lab.tuningResult ? `
+                    <div class="card-soft anim-up" style="border:1px solid var(--sage-border);background:var(--sage-soft);padding:12px 13px;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                        <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ AI 调参建议</span>
+                        <button type="button" class="btn-ghost btn-xs" id="btn-lab-tune-clear" style="padding:1px 6px;min-height:22px;">收起</button>
+                      </div>
+                      <div style="font-size:13px;line-height:1.68;color:var(--ink-secondary);white-space:pre-wrap;">${esc(state.lab.tuningResult)}</div>
+                    </div>
+                  ` : ''}
+
+                  <div style="text-align:right;padding-top:2px;">
+                    <button type="button" class="btn-ghost btn-xs" id="btn-prune-logs" style="color:var(--ink-muted);">清理 30 天前明细日志</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <!-- 4. Data Backup & Sync Status (Always 1-tap accessible, never buried inside analytics!) -->
+            <div class="card">
+              <h2 style="margin:0 0 10px;font-size:15px;font-weight:600;">数据备份与云端状态</h2>
               ${!state.v2SchemaReady ? `
                 <div class="inline-notice sage" style="margin-bottom:10px;">
                   云端新表尚未初始化，目前森林与渴望数据已安全暂存在本机；到 Supabase 运行迁移 SQL 后即可自动上云。
@@ -14661,82 +15307,8 @@ ${domainRule}
                   当前问题森林正以 2.0 兼容模式正常同步云端（所有新问题与 3.0 属性均已安全上云）。在 Supabase 运行 3.0 迁移 SQL 并执行 <code>notify pgrst, 'reload schema';</code> 后将自动切回原生 3.0 列。
                 </div>
               ` : '')}
-
-              <div class="seg-bar" style="margin-bottom:12px;" role="tablist">
-                <button type="button" class="seg-btn ${state.lab.range === '7d' ? 'active' : ''}" data-lab-range="7d">近 7 天</button>
-                <button type="button" class="seg-btn ${state.lab.range === '30d' ? 'active' : ''}" data-lab-range="30d">近 30 天</button>
-                <button type="button" class="seg-btn ${state.lab.range === 'all' ? 'active' : ''}" data-lab-range="all">全部</button>
-              </div>
-
-              <div class="stat-grid" style="margin-top:0;">
-                <div class="stat-box"><div class="stat-val">${state.cards.length}</div><div class="stat-lbl">积累卡</div></div>
-                <div class="stat-box"><div class="stat-val">${state.forestNodes.length}</div><div class="stat-lbl">森林节点</div></div>
-                <div class="stat-box"><div class="stat-val">${state.desireAnchors.length}</div><div class="stat-lbl">渴望锚点</div></div>
-                <div class="stat-box"><div class="stat-val">${m.logs.length}</div><div class="stat-lbl">区间轨迹</div></div>
-              </div>
-
-              <!-- Time-of-day Activity Rhythm Bars -->
-              <div class="card-soft" style="padding:12px 13px;margin-bottom:10px;">
-                <div style="font-size:12px;font-weight:500;color:var(--ink-secondary);margin-bottom:8px;">自然活跃时段分布</div>
-                <div class="obs-bar-row">
-                  <span style="width:36px;color:var(--ink-muted);">清晨</span>
-                  <div class="obs-bar-track"><div class="obs-bar-fill" style="width:${slotPct('morning')}%"></div></div>
-                  <span style="width:40px;text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${m.slots.morning}</span>
-                </div>
-                <div class="obs-bar-row">
-                  <span style="width:36px;color:var(--ink-muted);">白天</span>
-                  <div class="obs-bar-track"><div class="obs-bar-fill" style="width:${slotPct('daytime')}%"></div></div>
-                  <span style="width:40px;text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${m.slots.daytime}</span>
-                </div>
-                <div class="obs-bar-row" style="margin-bottom:0;">
-                  <span style="width:36px;color:var(--ink-muted);">晚间</span>
-                  <div class="obs-bar-track"><div class="obs-bar-fill" style="width:${slotPct('evening')}%"></div></div>
-                  <span style="width:40px;text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${m.slots.evening}</span>
-                </div>
-              </div>
-
-              <!-- Calm Cross-Engine Observations -->
-              <div class="card-soft" style="padding:12px 13px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink-secondary);line-height:1.6;">
-                <div><strong style="color:var(--ink);">点火与顺势启动：</strong>展示 ${m.ignViews} 次 · 换条 ${m.ignSwitches} 次 · 5 分钟内顺势进入行动 ${m.ignFollowups} 次</div>
-                <div><strong style="color:var(--ink);">问题森林脉动：</strong>进行中 ${m.forestActive} · 未进行 ${m.forestFuzzy} · 已完成 ${m.forestSolved} · 区间完成小抓手 ${m.forestStepsDone} 次</div>
-                <div><strong style="color:var(--ink);">日积月累流畅度：</strong>区间复习 ${m.revLogs.length} 次 · 回想均时 ${m.avgFront}s · 模糊率 ${m.fuzzRate}%</div>
-                <div><strong style="color:var(--ink);">内阁 AI 批红分布：</strong>采纳 ${m.aiDecisions.approved} · 微调 ${m.aiDecisions.edited} · 保留原样/驳回 ${keptOrRejected}</div>
-                ${m.quietNodes.length ? `
-                  <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
-                    <div style="color:var(--ink-muted);margin-bottom:4px;">静置超过 14 天的节点（想看时点一下即可）：</div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                      ${m.quietNodes.map(q => `
-                        <button type="button" class="preset-chip" data-obs-node="${esc(q.node.id)}" style="font-size:11px;padding:4px 9px;">
-                          ${esc(q.node.short_title)} · ${q.quietDays}天
-                        </button>
-                      `).join('')}
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-
-              <!-- Observer Actions & In-App AI System Tuning -->
               <div style="display:flex;flex-direction:column;gap:9px;">
-                <button type="button" class="btn btn-sage-soft btn-sm btn-block" id="btn-export-md">
-                  一键导出 AI 系统体检包 (Markdown / JSON)
-                </button>
-
-                <button type="button" class="btn btn-soft btn-sm btn-block" id="btn-lab-tune" ${state.lab.tuningLoading ? 'disabled' : ''}>
-                  ${ICONS.sparkle} <span>${state.lab.tuningLoading ? '内阁正在审阅行为轨迹...' : '召唤内阁生成系统调参建议'}</span>
-                </button>
-                ${renderAiExtraPromptHtml('lab-tune-extra', '例如：帮我看每日上限设 50 张是不是太高，或哪些停滞节点该拆小（优先按此分析）', state.lab.tuningExtraPrompt)}
-
-                ${state.lab.tuningResult ? `
-                  <div class="card-soft anim-up" style="border:1px solid var(--sage-border);background:var(--sage-soft);padding:12px 13px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                      <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 内阁观察者调参建议</span>
-                      <button type="button" class="btn-ghost btn-xs" id="btn-lab-tune-clear" style="padding:1px 6px;min-height:22px;">收起</button>
-                    </div>
-                    <div style="font-size:13px;line-height:1.68;color:var(--ink-secondary);white-space:pre-wrap;">${esc(state.lab.tuningResult)}</div>
-                  </div>
-                ` : ''}
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:2px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
                   <button type="button" class="btn btn-soft btn-sm" id="btn-export-json">导出 3.0 完整存档</button>
                   <label class="btn btn-soft btn-sm" style="margin:0;cursor:pointer;">
                     导入存档
@@ -14758,10 +15330,6 @@ ${domainRule}
                     </div>
                   `;
                 })()}
-
-                <div style="text-align:right;padding-top:2px;">
-                  <button type="button" class="btn-ghost btn-xs" id="btn-prune-logs" style="color:var(--ink-muted);">清理 30 天前明细日志</button>
-                </div>
               </div>
             </div>
 
@@ -14789,19 +15357,31 @@ ${domainRule}
           </div>
         `;
 
+        // Persist Observer collapse state across re-renders
+        const obsDet = document.getElementById('settings-observer-details');
+        if (obsDet) obsDet.ontoggle = () => { state.lab.panelOpen = obsDet.open; };
+
         // Wire Observer Range Switcher
         container.querySelectorAll('[data-lab-range]').forEach(btn => {
           btn.onclick = () => {
             state.lab.range = btn.getAttribute('data-lab-range');
+            state.lab.panelOpen = true;
             renderSettingsTab();
           };
         });
 
-        // Wire quiet forest node shortcut
+        // Wire quiet forest node shortcut (Syncs forest tab + selectedRootId + highlight so background tree matches!)
         container.querySelectorAll('[data-obs-node]').forEach(btn => {
           btn.onclick = () => {
             const node = state.forestNodes.find(n => n.id === btn.getAttribute('data-obs-node'));
             if (!node) return;
+            const rootNode = getRootProblemForNode(node.id) || node;
+            state.forest.tab = node.problem_mode === 'clear' ? 'clear' : 'fuzzy';
+            if (state.forest.tab === 'fuzzy') {
+              state.forest.selectedRootId = rootNode.id;
+            }
+            state.forest.highlightNodeId = node.id;
+            state.forest.highlightUntil = Date.now() + 3600;
             switchTab('forest');
             setTimeout(() => openForestNodeDrawer(node), 80);
           };
@@ -15050,12 +15630,27 @@ ${domainRule}
           eyeBtn.innerHTML = isPw ? ICONS.eyeOff : ICONS.eye;
         };
 
+        const syncPresetChipHighlight = () => {
+          const curUrl = cleanBaseUrl(document.getElementById('ai-base-url')?.value || '');
+          const curModel = (document.getElementById('ai-model')?.value || '').trim();
+          const matched = AI_PRESETS.find(p => p.id !== 'custom' && cleanBaseUrl(p.baseUrl) === curUrl && p.model === curModel);
+          const nextPresetId = matched ? matched.id : 'custom';
+          state.aiConfig.preset = nextPresetId;
+          container.querySelectorAll('#ai-presets button').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-preset') === nextPresetId);
+          });
+        };
+
         const readAiInputs = () => {
           state.aiConfig.baseUrl = document.getElementById('ai-base-url').value.trim();
           state.aiConfig.apiKey = document.getElementById('ai-api-key').value.trim();
           state.aiConfig.model = document.getElementById('ai-model').value.trim();
           state.aiConfig.reasoningEffort = document.getElementById('ai-reasoning-effort')?.value.trim() || '';
+          syncPresetChipHighlight();
         };
+
+        document.getElementById('ai-base-url')?.addEventListener('input', syncPresetChipHighlight);
+        document.getElementById('ai-model')?.addEventListener('input', syncPresetChipHighlight);
 
         const fbBox = document.getElementById('ai-test-feedback');
         const showAiFeedback = (ok, msg) => {
@@ -15511,9 +16106,12 @@ ${evoLines.length ? evoLines.slice(-20).join('\n') : '- 暂无进化层记录'}
         initPwaAssets();
         initAuthWallEvents();
 
-        // Backdrop click to close modal
+        // Backdrop click & Escape key respect modal back-stack
         document.getElementById('modal-root').addEventListener('click', (e) => {
-          if (e.target.id === 'modal-root') closeModal();
+          if (e.target.id === 'modal-root') closeCurrentModal();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && isModalOpen()) closeCurrentModal();
         });
 
         // Visibility-aware timer pause/resume + silent log flush on hide
