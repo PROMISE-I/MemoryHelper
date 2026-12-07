@@ -8695,7 +8695,7 @@ ${domainRule}
             </div>
 
             <div>
-              <label class="field-label" for="qdes-node">绑定顶层问题</label>
+              <label class="field-label" for="qdes-node">绑定根问题</label>
               <select id="qdes-node" class="select" style="font-size:13px;">
                 <option value="">不绑定特定问题</option>
                 ${roots.map(n => `<option value="${esc(n.id)}" ${n.id === preselectNodeId ? 'selected' : ''}>${esc(n.short_title)}</option>`).join('')}
@@ -10584,7 +10584,7 @@ ${domainRule}
         container.innerHTML = `
           <div class="page-header" style="margin-bottom:12px;">
             <div style="display:flex;align-items:center;gap:6px;">
-              <button type="button" class="btn-ghost btn-xs" id="btn-fcap-back" style="padding:4px 6px;" aria-label="返回破局森林">
+              <button type="button" class="btn-ghost btn-xs" id="btn-fcap-back" style="padding:4px 6px;" aria-label="返回问题森林">
                 ${ICONS.chevronLeft}
               </button>
               <h1 class="page-title">破局速记</h1>
@@ -10641,9 +10641,9 @@ ${domainRule}
                   <input id="fcap-tree" class="input" style="font-size:13px;" value="${esc(fc.treeLabel)}" placeholder="如：科研、体能、关系" />
                 </div>
                 <div>
-                  <label class="field-label" for="fcap-parent">挂载父节点</label>
+                  <label class="field-label" for="fcap-parent">父问题</label>
                   <select id="fcap-parent" class="select" style="font-size:13px;">
-                    <option value="">独立 / 并列根节点</option>
+                    <option value="">无（作为根问题）</option>
                     ${parentCandidates.map(n => `
                       <option value="${esc(n.id)}" ${n.id === fc.parentId ? 'selected' : ''}>${esc(n.tree_label)} · ${esc(n.short_title.slice(0, 12))}</option>
                     `).join('')}
@@ -10689,7 +10689,7 @@ ${domainRule}
               </div>
             </div>
 
-            <button type="button" class="btn btn-primary btn-block" id="btn-fcap-save">种入破局森林</button>
+            <button type="button" class="btn btn-primary btn-block" id="btn-fcap-save">存入问题森林</button>
           </div>
 
           ${stash.length ? `
@@ -12400,7 +12400,7 @@ ${domainRule}
 
               ${isChild ? `
                 <div id="mf-parent-badge" style="padding:7px 10px;border-radius:10px;background:var(--sage-soft);border:1px solid var(--sage-border);font-size:12px;color:var(--sage);">
-                  <span class="line-clamp-1">上级：<strong>${esc(parentNode.short_title)}</strong></span>
+                  <span class="line-clamp-1">父问题：<strong>${esc(parentNode.short_title)}</strong></span>
                 </div>
                 <div class="seg-bar" style="margin:0;" role="tablist">
                   <button type="button" class="seg-btn ${!isObs ? 'active' : ''}" data-mf-kind="problem">子问题</button>
@@ -12673,7 +12673,7 @@ ${domainRule}
                 <option value="offline" ${sched.env === 'offline' ? 'selected' : ''}>线下环境</option>
               </select>
             </div>
-            <button type="button" class="btn btn-primary btn-block" id="btn-c2c-confirm">确认转为执行卡</button>
+            <button type="button" class="btn btn-primary btn-block" id="btn-c2c-confirm">确认归档为执行卡</button>
           </div>
         `);
 
@@ -12741,7 +12741,7 @@ ${domainRule}
           clearModalStack();
           renderForestTab();
           openClearExecutionCardDrawer(updated || node);
-          showToast(toFreeze.length > 0 ? `已转为执行卡，并自动冻结 ${toFreeze.length} 个探索子问题` : '已转为执行卡');
+          showToast(toFreeze.length > 0 ? `已归档为执行卡，并自动冻结 ${toFreeze.length} 个子问题` : '已归档为执行卡');
         };
       }
 
@@ -13733,7 +13733,7 @@ ${domainRule}
           aiSplitPreviewHtml = `
             <div class="card anim-up" style="border-color:var(--sage-border);padding:14px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ AI 建议：具象化与拆解（原始表述永久保留）</span>
+                <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ AI 拆解建议（原问题描述保留）</span>
                 <button type="button" class="btn-ghost btn-xs" id="nd-split-close">${ICONS.close}</button>
               </div>
               ${splitEditMode ? `
@@ -13749,7 +13749,7 @@ ${domainRule}
                 ${hasExistingRefined ? `
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-muted);margin-bottom:4px;cursor:pointer;">
                     <input type="checkbox" id="nd-sp-update-parent" ${updateParentChecked ? 'checked' : ''} style="accent-color:var(--sage);" />
-                    <span>同步更新本节点标题与描述</span>
+                    <span>同步更新本问题标题与描述</span>
                   </label>
                 ` : ''}
               `}
@@ -13833,11 +13833,11 @@ ${domainRule}
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- Top Action Bar: 「类型：子问题/顶层问题」 + 「想透了，转为执行卡」 to the LEFT of 「编辑」 button -->
+            <!-- Top Action Bar: 「类型：子问题/根问题」 + 「归档」 to the LEFT of 「编辑」 button -->
             <div style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                 <span style="font-size:11.5px;color:var(--ink-muted);white-space:nowrap;">
-                  ${isRootProblem ? '类型：顶层问题' : '类型：子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
+                  ${isRootProblem ? '类型：根问题' : '类型：子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
                 </span>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                   ${editMetaMode ? `
@@ -13882,13 +13882,13 @@ ${domainRule}
             ${moreMenuOpen && !editMetaMode && !node.is_meta ? `
               <div class="card-soft anim-up" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
                 <button type="button" class="btn btn-soft btn-xs" id="nd-archive-node">移出列表</button>
-                <button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除节点</button>
+                <button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除问题</button>
               </div>
             ` : ''}
 
             ${node.is_frozen ? `
               <div class="card-soft" style="padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--border);">
-                <span style="font-size:12px;color:var(--ink-muted);">此枝已随父节点收敛冻结（已移出推荐队列）</span>
+                <span style="font-size:12px;color:var(--ink-muted);">已随父问题归档冻结（已移出推荐）</span>
                 <button type="button" class="btn btn-soft btn-xs" id="nd-unfreeze-self">解冻</button>
               </div>
             ` : ''}
@@ -13927,7 +13927,7 @@ ${domainRule}
                 ` : ''}
                 <details style="padding-top:4px;border-top:1px solid var(--border-soft);">
                   <summary class="settings-collapse-summary" style="font-size:11.5px;color:var(--ink-muted);">
-                    <span>更多属性：上级 · 分组</span>
+                    <span>更多属性：父问题 · 分组</span>
                     <span>${ICONS.chevronRight}</span>
                   </summary>
                   <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
@@ -13935,8 +13935,8 @@ ${domainRule}
                       <div>
                         <label class="field-label" for="nd-meta-parent">父问题</label>
                         <select id="nd-meta-parent" class="select" style="font-size:13px;">
-                          <option value="">独立顶层大问题</option>
-                          ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>挂于：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
+                          <option value="">无（作为根问题）</option>
+                          ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>父问题：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
                         </select>
                       </div>
                     ` : ''}
@@ -14239,7 +14239,7 @@ ${domainRule}
             scheduleIgnitionPreheat();
             closeModal();
             renderForestTab();
-            showToast('节点已删除（其下属子节点已保留为独立问题）');
+            showToast('问题已删除（其子问题已保留为根问题）');
           };
         }
         const rootAddDesireBtn = document.getElementById('nd-root-add-desire');
@@ -14294,7 +14294,7 @@ ${domainRule}
             const updated = updateForestNodeOptimistic(node.id, { refined_problem: null });
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-            showToast('已退回原始表述');
+            showToast('已退回原问题描述');
           };
         }
 
@@ -14451,7 +14451,7 @@ ${domainRule}
                 short_title: sn.short_title,
                 raw_problem: sn.raw_problem,
                 status: 'todo',
-                analysis_history: [{ at: new Date().toISOString(), source: '内阁拆解', content: sn.raw_problem, next_step: '' }]
+                analysis_history: [{ at: new Date().toISOString(), source: 'AI 拆解', content: sn.raw_problem, next_step: '' }]
               });
               createdKids++;
             });
@@ -14464,7 +14464,7 @@ ${domainRule}
             scheduleIgnitionPreheat();
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, splitDraft: null, splitEditMode: false });
-            showToast(`已生效${createdKids ? `，新增 ${createdKids} 个子节点` : ''}`);
+            showToast(`已生效${createdKids ? `，新增 ${createdKids} 个子问题` : ''}`);
           };
         }
 
@@ -14530,7 +14530,7 @@ ${domainRule}
             }
             const nodeMap = new Map(state.forestNodes.map(n => [n.id, n]));
             if (!node.is_meta && wouldCreateForestCycle(node.id, newParent, nodeMap)) {
-              showToast('不能将节点挂到自己的子节点下');
+              showToast('不能选择自己的子问题作为父问题');
               return;
             }
 
@@ -14597,7 +14597,7 @@ ${domainRule}
           const impactHint = prop.proposal_type === 'card_to_forest'
             ? (refNode ? `采纳后：写入「${refNode.short_title}」${refNode.problem_mode === 'clear' ? '并加为执行步骤' : '的推进记录与下一步'}` : '')
             : prop.proposal_type === 'forest_to_anchor'
-              ? (refNode ? `采纳后：设为「${(getRootProblemForNode(refNode.id) || refNode).short_title}」根节点渴望并同步点火` : '采纳后：写入渴望池并同步点火')
+              ? (refNode ? `采纳后：设为「${(getRootProblemForNode(refNode.id) || refNode).short_title}」的问题源动力并同步点火` : '采纳后：写入渴望池并同步点火')
               : '采纳后：生成新卡片并立即加入今日日积月累';
 
           let bodyHtml = '';
@@ -14893,7 +14893,7 @@ ${domainRule}
                 nextDraftPayload.applied_anchor_id = created.id;
                 renderForestTab();
                 renderIgnitionTab();
-                toastMsg = rootNode ? `已设为「${rootNode.short_title.slice(0, 12)}」的根节点渴望` : '已存入渴望池并同步点火';
+                toastMsg = rootNode ? `已设为「${rootNode.short_title.slice(0, 12)}」的问题源动力` : '已存入渴望池并同步点火';
                 if (rootNode) {
                   toastAction = { label: '去问题树查看 ›', onClick: () => jumpToForestNode(rootNode, false) };
                 }
