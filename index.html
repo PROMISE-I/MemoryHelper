@@ -1313,8 +1313,8 @@
     .forest-desire-crown {
       position: absolute;
       transform: translate(-50%, -100%);
-      width: 276px;
-      padding: 9px 15px;
+      width: 296px;
+      padding: 10px 15px;
       border-radius: 22px 22px 14px 14px;
       background: linear-gradient(135deg, #FFFDF5 0%, #F8EED8 100%);
       border: 1.5px solid #D7B87A;
@@ -1322,7 +1322,7 @@
       color: #5E4720;
       cursor: pointer;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       z-index: 4;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -1336,6 +1336,7 @@
     .forest-desire-crown.is-empty {
       width: max-content;
       min-width: 118px;
+      align-items: center;
       border-radius: 999px;
       background: rgba(255, 251, 240, 0.78);
       border-style: dashed;
@@ -1354,17 +1355,16 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      margin-top: 1px;
     }
 
     .forest-desire-crown-text {
       font-size: 12.5px;
-      line-height: 1.45;
+      line-height: 1.5;
       font-weight: 500;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      white-space: pre-wrap;
       word-break: break-word;
+      overflow: visible;
       min-width: 0;
       flex: 1;
     }
@@ -1378,6 +1378,7 @@
       color: #7D5A1C;
       cursor: pointer;
       white-space: nowrap;
+      margin-top: 1px;
     }
 
     [data-theme="dark"] .forest-desire-crown {
@@ -11082,7 +11083,19 @@ ${domainRule}
         }
         const NODE_W = 196;
         const NODE_H = 74;
-        const CROWN_EXTRA_H = hasRootCrown ? 86 : 0;
+        let CROWN_EXTRA_H = 0;
+        if (hasRootCrown) {
+          const crownEl = document.getElementById('forest-desire-crown');
+          if (crownEl && crownEl.offsetHeight > 20) {
+            CROWN_EXTRA_H = crownEl.offsetHeight + 34;
+          } else {
+            const rootCandidate = visibleNodes.find(n => !n.parent_id) || visibleNodes[0];
+            const anchors = rootCandidate ? getDesireAnchorsForRoot(rootCandidate) : [];
+            const activeAnchor = anchors[Number(state.forest.coverIndexByTree[rootCandidate?.id]) || 0] || anchors[0];
+            const txtLen = String(activeAnchor?.polished_text || activeAnchor?.raw_text || '').length;
+            CROWN_EXTRA_H = Math.max(96, 54 + Math.ceil(Math.max(1, txtLen) / 16) * 20);
+          }
+        }
         const shellEl = document.getElementById('forest-canvas-shell');
         const availW = (shellEl && shellEl.clientWidth > 60)
           ? shellEl.clientWidth
@@ -11097,7 +11110,7 @@ ${domainRule}
 
         const xs = visibleNodes.map(n => Number.isFinite(Number(n.pos_x)) ? Number(n.pos_x) : 80);
         const ys = visibleNodes.map(n => Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 120);
-        const crownPadX = hasRootCrown ? 46 : 24;
+        const crownPadX = hasRootCrown ? 58 : 24;
         const minX = Math.min(...xs) - crownPadX;
         const maxX = Math.max(...xs) + NODE_W + crownPadX;
         const minY = Math.min(...ys) - CROWN_EXTRA_H;
@@ -13225,20 +13238,20 @@ ${domainRule}
 
             ${editMode ? `
               <div class="card-soft anim-up" style="padding:10px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:6px;">
-                <label class="field-label" for="clr-edit-raw" style="margin:0;">详细描述</label>
-                <textarea id="clr-edit-raw" class="textarea" rows="3" placeholder="输入详细描述">${esc(node.raw_problem || '')}</textarea>
+                <label class="field-label" for="clr-edit-raw" style="margin:0;">问题描述</label>
+                <textarea id="clr-edit-raw" class="textarea" rows="3" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
               </div>
             ` : `
               <details class="card-soft" id="clr-detail-desc-details" style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
                   <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                    <span style="font-weight:500;color:var(--ink-muted);flex-shrink:0;">详细描述</span>
+                    <span style="font-weight:500;color:var(--ink-muted);flex-shrink:0;">问题描述</span>
                     ${hasDetailPreview ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--ink-muted);opacity:0.78;">${esc(node.raw_problem)}</span>` : ''}
                   </span>
                   <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                 </summary>
                 <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:7px;">
-                  <p style="margin:0;font-size:13.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无详细描述')}</p>
+                  <p style="margin:0;font-size:13.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无问题描述')}</p>
                   ${node.refined_problem ? `<p style="margin:0;font-size:12.5px;line-height:1.55;color:var(--ink-secondary);padding-top:6px;border-top:1px solid var(--border-soft);white-space:pre-wrap;">${esc(node.refined_problem)}</p>` : ''}
                 </div>
               </details>
@@ -13899,12 +13912,12 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Detailed Description: In-Place Editable when editMetaMode is ON, EXPANDED by Default when OFF -->
+            <!-- Problem Description: In-Place Editable when editMetaMode is ON, EXPANDED by Default when OFF -->
             ${editMetaMode ? `
               <div class="card-soft anim-up" style="padding:11px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:9px;">
                 <div>
-                  <label class="field-label" for="nd-meta-raw" style="margin:0 0 4px;">详细描述</label>
-                  <textarea id="nd-meta-raw" class="textarea" rows="3" placeholder="输入详细问题描述">${esc(node.raw_problem || '')}</textarea>
+                  <label class="field-label" for="nd-meta-raw" style="margin:0 0 4px;">问题描述</label>
+                  <textarea id="nd-meta-raw" class="textarea" rows="3" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
                 </div>
                 ${node.refined_problem ? `
                   <div>
@@ -13943,12 +13956,12 @@ ${domainRule}
             ` : `
               <details class="card-soft" id="nd-detail-desc-details" open style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                  <span style="font-weight:500;color:var(--ink-muted);">详细描述</span>
+                  <span style="font-weight:500;color:var(--ink-muted);">问题描述</span>
                   <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                 </summary>
                 <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
                   <div>
-                    <p style="margin:0;font-size:13.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无详细描述')}</p>
+                    <p style="margin:0;font-size:13.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无问题描述')}</p>
                   </div>
                   ${node.refined_problem ? `
                     <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
@@ -13964,10 +13977,10 @@ ${domainRule}
             `}
 
             ${isRootProblem ? `
-              <!-- Root Problem: Desire Anchor -->
+              <!-- Root Problem: Core Drive / Desire Anchor -->
               <div class="card" style="padding:12px 14px;border-color:var(--sage-border);background:var(--sage-soft);">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
-                  <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 本问题专属渴望</span>
+                  <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 问题源动力</span>
                   <button type="button" class="btn-ghost btn-xs" id="nd-root-add-desire" style="padding:2px 6px;min-height:24px;">编辑</button>
                 </div>
                 ${rootDesires.length > 0 ? `
@@ -13978,13 +13991,10 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Combined Collapsible Section: 「临时想法」 (Progress Note + Next Step, collapsed by default) -->
+            <!-- Combined Collapsible Section: 「临时想法」 (Clean single label on summary row, collapsed by default) -->
             <details class="card-soft" id="nd-temp-thoughts-details" ${(drawerState.loadingStep || stepDraft) ? 'open' : ''} style="padding:9px 12px;">
               <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                  <span style="font-weight:500;color:var(--ink-muted);flex-shrink:0;">临时想法</span>
-                  ${node.next_micro_step ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--sage);">下一步：${esc(node.next_micro_step)}</span>` : ''}
-                </span>
+                <span style="font-weight:500;color:var(--ink-muted);">临时想法</span>
                 <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
               </summary>
               <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:12px;">
@@ -14028,44 +14038,6 @@ ${domainRule}
             ${aiSplitPreviewHtml}
             ${aiStepPreviewHtml}
 
-            <!-- Collapsible Reverse-Chronological History (Shows Latest 2 by Default) -->
-            <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:500;color:var(--ink-muted);">推进历史 (${history.length})</span>
-                ${history.length > 2 ? `
-                  <button type="button" class="btn-ghost btn-xs" id="nd-toggle-all-hist" style="padding:1px 6px;min-height:22px;color:var(--sage);">
-                    ${showAllHistory ? '收起旧记录' : `展开全部 (${history.length})`}
-                  </button>
-                ` : ''}
-              </div>
-              ${history.length === 0 ? `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无历史记录</p>` : `
-                <div class="timeline">
-                  ${visibleHistory.map(h => `
-                    <div class="timeline-item">
-                      <span class="timeline-dot"></span>
-                      <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${formatTime(h.at)}${h.source ? ` · ${esc(h.source)}` : ''}</div>
-                      <div style="font-size:13px;color:var(--ink-secondary);line-height:1.58;white-space:pre-wrap;">${esc(h.content)}</div>
-                      ${h.next_step ? `<div style="font-size:11px;color:var(--sage);margin-top:3px;">下一步：${esc(h.next_step)}</div>` : ''}
-                    </div>
-                  `).join('')}
-                </div>
-              `}
-            </div>
-
-            ${linkedCards.length ? `
-              <div class="card-soft" style="padding:9px 12px;display:flex;flex-direction:column;gap:6px;">
-                <span style="font-size:11.5px;font-weight:600;color:var(--sage);">✦ 关联日积月累卡片 (${linkedCards.length})</span>
-                <div style="display:flex;flex-direction:column;gap:5px;">
-                  ${linkedCards.map(lc => `
-                    <button type="button" class="btn btn-soft btn-xs" data-nd-open-card="${esc(lc.id)}" style="justify-content:space-between;text-align:left;padding:6px 10px;min-height:30px;">
-                      <span class="line-clamp-1" style="flex:1;font-weight:400;">${esc(lc.front_fact)}</span>
-                      <span style="color:var(--sage);flex-shrink:0;margin-left:6px;">查看 ›</span>
-                    </button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-
             ${childProblems.length ? `
               <div id="nd-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
                 <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:7px;">子问题 (${childProblems.length})</div>
@@ -14101,6 +14073,44 @@ ${domainRule}
                 </div>
               </div>
             ` : ''}
+
+            ${linkedCards.length ? `
+              <div class="card-soft" style="padding:9px 12px;display:flex;flex-direction:column;gap:6px;">
+                <span style="font-size:11.5px;font-weight:600;color:var(--sage);">✦ 关联日积月累卡片 (${linkedCards.length})</span>
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  ${linkedCards.map(lc => `
+                    <button type="button" class="btn btn-soft btn-xs" data-nd-open-card="${esc(lc.id)}" style="justify-content:space-between;text-align:left;padding:6px 10px;min-height:30px;">
+                      <span class="line-clamp-1" style="flex:1;font-weight:400;">${esc(lc.front_fact)}</span>
+                      <span style="color:var(--sage);flex-shrink:0;margin-left:6px;">查看 ›</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Collapsible Reverse-Chronological History (Positioned at the VERY BOTTOM!) -->
+            <div id="nd-history-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <span style="font-size:12px;font-weight:500;color:var(--ink-muted);">推进历史 (${history.length})</span>
+                ${history.length > 2 ? `
+                  <button type="button" class="btn-ghost btn-xs" id="nd-toggle-all-hist" style="padding:1px 6px;min-height:22px;color:var(--sage);">
+                    ${showAllHistory ? '收起旧记录' : `展开全部 (${history.length})`}
+                  </button>
+                ` : ''}
+              </div>
+              ${history.length === 0 ? `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无历史记录</p>` : `
+                <div class="timeline">
+                  ${visibleHistory.map(h => `
+                    <div class="timeline-item">
+                      <span class="timeline-dot"></span>
+                      <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${formatTime(h.at)}${h.source ? ` · ${esc(h.source)}` : ''}</div>
+                      <div style="font-size:13px;color:var(--ink-secondary);line-height:1.58;white-space:pre-wrap;">${esc(h.content)}</div>
+                      ${h.next_step ? `<div style="font-size:11px;color:var(--sage);margin-top:3px;">下一步：${esc(h.next_step)}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
           </div>
         `);
 
