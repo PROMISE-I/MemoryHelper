@@ -11206,25 +11206,25 @@ ${domainRule}
         for (let i = 0; i < title.length; i++) {
           visualChars += title.charCodeAt(i) > 127 ? 1 : 0.56;
         }
-        const lines = Math.max(1, Math.ceil(visualChars / 10.5));
+        const lines = Math.max(1, Math.ceil(visualChars / 11.2));
         const hasTags = Boolean(
           n.node_kind === 'observation' ||
           n.problem_mode === 'clear' ||
           n.is_frozen ||
           n._reorgNote
         );
-        return 29 + lines * 19 + (hasTags ? 19 : 0);
+        return 28 + lines * 19 + (hasTags ? 17 : 0);
       }
 
-      function markForestLayoutV2(rootId, syncRemote = false) {
+      function markForestLayoutV3(rootId, syncRemote = false) {
         if (!rootId) return;
-        const prev = (state.prefs.ignition_cache && typeof state.prefs.ignition_cache.forest_layout_v2_roots === 'object')
-          ? state.prefs.ignition_cache.forest_layout_v2_roots
+        const prev = (state.prefs.ignition_cache && typeof state.prefs.ignition_cache.forest_layout_v3_roots === 'object')
+          ? state.prefs.ignition_cache.forest_layout_v3_roots
           : {};
         if (prev[rootId]) return;
         state.prefs.ignition_cache = {
           ...(state.prefs.ignition_cache || {}),
-          forest_layout_v2_roots: { ...prev, [rootId]: true }
+          forest_layout_v3_roots: { ...prev, [rootId]: true }
         };
         persistUserCache();
         if (syncRemote) enqueueSyncOp({ type: 'save_prefs' });
@@ -11251,11 +11251,12 @@ ${domainRule}
         });
 
         const NODE_W = 196;
-        const OBS_X_GAP = 56;
+        const ROOT_OBS_X_GAP = 80; // Extra clearance beside root's wider Desire Crown (296px)
+        const CHILD_OBS_X_GAP = 58;
         const OBS_Y_GAP = 18;
         const PROB_X_GAP = 44;
         const PROB_Y_GAP = 72;
-        const OBS_TO_PROB_Y_GAP = 44;
+        const OBS_TO_PROB_Y_GAP = 42;
 
         const sortByCustomOrder = (parentId, list) => {
           const customOrder = state.prefs.ignition_cache?.forest_child_order?.[parentId];
@@ -11272,15 +11273,18 @@ ${domainRule}
           });
         };
 
-        // Pass 1: Measure each subtree's bounding box (observations stacked vertically on RIGHT; sub-problems arranged horizontally BELOW)
-        function measureSubtree(node) {
+        // Pass 1: Measure each subtree's bounding box
+        //   - Observations: stacked vertically on parent's RIGHT, vertically CENTER-ALIGNED against parent
+        //   - Sub-problems: arranged horizontally BELOW parent, parent horizontally centered above them
+        function measureSubtree(node, isRoot = false) {
           const allKids = sortByCustomOrder(node.id, childrenMap.get(node.id) || []);
           const obsKids = allKids.filter(k => k.node_kind === 'observation');
           const probKids = allKids.filter(k => k.node_kind !== 'observation');
           const selfH = estimateForestCardHeight(node);
+          const obsXGap = isRoot ? ROOT_OBS_X_GAP : CHILD_OBS_X_GAP;
 
-          // 1a. Right-side observations stacked vertically
-          const obsLayouts = obsKids.map(ob => measureSubtree(ob));
+          // 1a. Right-side observations stacked vertically & vertically center-aligned with parent
+          const obsLayouts = obsKids.map(ob => measureSubtree(ob, false));
           let obsStackW = 0;
           let obsStackH = 0;
           obsLayouts.forEach((ol, idx) => {
@@ -11288,20 +11292,47 @@ ${domainRule}
             obsStackW = Math.max(obsStackW, ol.boxW);
             obsStackH += ol.boxH + (idx < obsLayouts.length - 1 ? OBS_Y_GAP : 0);
           });
-          const headTotalW = NODE_W + (obsLayouts.length ? OBS_X_GAP + obsStackW : 0);
-          const headTotalH = Math.max(selfH, obsStackH);
+
+          let anchorY = 0;
+          let obsShiftY = 0;
+          if (obsLayouts.length > 0) {
+            let targetCenterY;
+            if (obsLayouts.length % 2 === 1) {
+              // Odd count (1, 3, 5...): align parent's centerline directly with middle observation's centerline
+              const mid = obsLayouts[Math.floor(obsLayouts.length / 2)];
+              targetCenterY = mid.relY + mid.anchorY + mid.selfH / 2;
+            } else {
+              // Even count (2, 4, 6...): align parent's centerline with midpoint between the two central observations
+              const midUpper = obsLayouts[obsLayouts.length / 2 - 1];
+              const midLower = obsLayouts[obsLayouts.length / 2];
+              const upperBottom = midUpper.relY + midUpper.anchorY + midUpper.selfH;
+              const lowerTop = midLower.relY + midLower.anchorY;
+              targetCenterY = (upperBottom + lowerTop) / 2;
+            }
+            const desiredAnchorY = Math.round(targetCenterY - selfH / 2);
+            if (desiredAnchorY < 0) {
+              obsShiftY = -desiredAnchorY;
+              anchorY = 0;
+              obsLayouts.forEach(ol => { ol.relY += obsShiftY; });
+            } else {
+              anchorY = desiredAnchorY;
+            }
+          }
+
+          const selfBottom = anchorY + selfH;
+          const obsBottom = obsLayouts.length > 0 ? (obsShiftY + obsStackH) : selfBottom;
+          const headTotalW = NODE_W + (obsLayouts.length ? obsXGap + obsStackW : 0);
+          const headTotalH = Math.max(selfBottom, obsBottom);
 
           // 1b. Bottom sub-problems arranged horizontally
-          const probLayouts = probKids.map(ch => measureSubtree(ch));
+          const probLayouts = probKids.map(ch => measureSubtree(ch, false));
           let probRowTotalW = 0;
-          let maxProbChildH = 0;
           probLayouts.forEach((pl, idx) => {
             pl.relX = probRowTotalW;
             probRowTotalW += pl.boxW + (idx < probLayouts.length - 1 ? PROB_X_GAP : 0);
-            maxProbChildH = Math.max(maxProbChildH, pl.boxH);
           });
 
-          // 1c. Horizontal alignment of parent above its sub-problems row
+          // 1c. Horizontal alignment of parent centered above its sub-problems row
           let anchorX = 0;
           let shiftX = 0;
           if (probLayouts.length > 0) {
@@ -11318,29 +11349,35 @@ ${domainRule}
             probLayouts.forEach(pl => { pl.relX += shiftX; });
           }
 
-          const obsStartX = anchorX + NODE_W + OBS_X_GAP;
+          const obsStartX = anchorX + NODE_W + obsXGap;
           obsLayouts.forEach(ol => { ol.relX = obsStartX; });
 
-          // 1d. Vertical clearance so horizontal sub-problems NEVER collide with right-side vertical observations
+          // 1d. Vertical clearance & level alignment for horizontal sub-problems row
           const probRowMaxX = shiftX + probRowTotalW;
           const overlapsObsColumn = obsLayouts.length > 0 && probLayouts.length > 0 && (probRowMaxX > obsStartX - 20);
           const probRowY = overlapsObsColumn
-            ? Math.max(selfH + PROB_Y_GAP, obsStackH + OBS_TO_PROB_Y_GAP)
-            : (selfH + PROB_Y_GAP);
-          probLayouts.forEach(pl => { pl.relY = probRowY; });
+            ? Math.max(selfBottom + PROB_Y_GAP, obsBottom + OBS_TO_PROB_Y_GAP)
+            : (selfBottom + PROB_Y_GAP);
+          const maxProbAnchorY = probLayouts.length > 0
+            ? Math.max(...probLayouts.map(pl => pl.anchorY))
+            : 0;
+          probLayouts.forEach(pl => {
+            pl.relY = probRowY + (maxProbAnchorY - pl.anchorY);
+          });
 
+          const maxProbBottom = probLayouts.length > 0
+            ? Math.max(...probLayouts.map(pl => pl.relY + pl.boxH))
+            : 0;
           const boxW = Math.max(anchorX + headTotalW, probRowMaxX);
-          const boxH = probLayouts.length > 0
-            ? Math.max(headTotalH, probRowY + maxProbChildH)
-            : headTotalH;
+          const boxH = Math.max(headTotalH, maxProbBottom);
 
-          return { node, anchorX, boxW, boxH, obsLayouts, probLayouts, relX: 0, relY: 0 };
+          return { node, selfH, anchorX, anchorY, boxW, boxH, obsLayouts, probLayouts, relX: 0, relY: 0 };
         }
 
         // Pass 2: Commit absolute canvas coordinates
         function applyPlacement(layout, originX, originY) {
           const x = Math.round(originX + layout.anchorX);
-          const y = Math.round(originY);
+          const y = Math.round(originY + layout.anchorY);
           if (persist) {
             if (Math.round(Number(layout.node.pos_x)) !== x || Math.round(Number(layout.node.pos_y)) !== y) {
               updateForestNodeOptimistic(layout.node.id, { pos_x: x, pos_y: y });
@@ -11356,10 +11393,10 @@ ${domainRule}
         let cursorX = 64;
         roots.forEach((root, idx) => {
           if (idx > 0) cursorX += 64;
-          const layout = measureSubtree(root);
+          const layout = measureSubtree(root, true);
           applyPlacement(layout, cursorX, 120);
           cursorX += layout.boxW;
-          if (persist) markForestLayoutV2(root.id, false);
+          if (persist) markForestLayoutV3(root.id, false);
         });
       }
 
@@ -11399,10 +11436,13 @@ ${domainRule}
 
         const xs = visibleNodes.map(n => Number.isFinite(Number(n.pos_x)) ? Number(n.pos_x) : 80);
         const ys = visibleNodes.map(n => Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 120);
+        const rootCandidate = visibleNodes.find(n => !n.parent_id) || visibleNodes[0];
+        const rootYVal = Number.isFinite(Number(rootCandidate?.pos_y)) ? Number(rootCandidate.pos_y) : 120;
         const crownPadX = hasRootCrown ? 58 : 24;
         const minX = Math.min(...xs) - crownPadX;
         const maxX = Math.max(...xs) + NODE_W + crownPadX;
-        const minY = Math.min(...ys) - CROWN_EXTRA_H;
+        const minNodeY = Math.min(...ys);
+        const minY = hasRootCrown ? Math.min(minNodeY, rootYVal - CROWN_EXTRA_H) : minNodeY;
         const maxY = Math.max(...visibleNodes.map(n => (Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 120) + estimateForestCardHeight(n)));
         const contentW = Math.max(NODE_W + crownPadX * 2, maxX - minX);
         const contentH = Math.max(NODE_H + CROWN_EXTRA_H, maxY - minY);
@@ -12094,10 +12134,10 @@ ${domainRule}
         const activeRoot = roots.find(r => r.id === state.forest.selectedRootId) || null;
         const visibleNodes = activeRoot ? getForestSubtreeNodes(activeRoot.id) : [];
 
-        const hasV2Layout = Boolean(activeRoot && state.prefs.ignition_cache?.forest_layout_v2_roots?.[activeRoot.id]);
+        const hasV3Layout = Boolean(activeRoot && state.prefs.ignition_cache?.forest_layout_v3_roots?.[activeRoot.id]);
         if (
           visibleNodes.some(n => !Number.isFinite(Number(n.pos_x)) || !Number.isFinite(Number(n.pos_y))) ||
-          (!hasV2Layout && visibleNodes.length > 1)
+          (!hasV3Layout && visibleNodes.length > 1)
         ) {
           autoLayoutForestNodes(visibleNodes, false);
         }
@@ -12638,7 +12678,7 @@ ${domainRule}
             } else {
               const movedNode = effNodes.find(x => x.id === nid);
               if (movedNode) {
-                if (crownRootId && !state.prefs.ignition_cache?.forest_layout_v2_roots?.[crownRootId]) {
+                if (crownRootId && !state.prefs.ignition_cache?.forest_layout_v3_roots?.[crownRootId]) {
                   effNodes.forEach(en => {
                     if (en.id !== nid) {
                       updateForestNodeOptimistic(en.id, {
@@ -12647,7 +12687,7 @@ ${domainRule}
                       });
                     }
                   });
-                  markForestLayoutV2(crownRootId, true);
+                  markForestLayoutV3(crownRootId, true);
                 }
                 updateForestNodeOptimistic(nid, {
                   pos_x: Math.round(Number(movedNode.pos_x) || 80),
@@ -12695,7 +12735,7 @@ ${domainRule}
             ? getForestSubtreeNodes(state.forest.selectedRootId)
             : state.forestNodes;
           autoLayoutForestNodes(subset, true);
-          if (state.forest.selectedRootId) markForestLayoutV2(state.forest.selectedRootId, true);
+          if (state.forest.selectedRootId) markForestLayoutV3(state.forest.selectedRootId, true);
           centerForestViewport(subset, null, Boolean(crownRootId));
           renderForestTab();
           showToast('已重新排布');
