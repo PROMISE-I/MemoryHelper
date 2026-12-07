@@ -2244,6 +2244,17 @@
       border-color: #6B5C48;
     }
 
+    .obs-desc-box {
+      background: #FAF6EE;
+      border: 1px dashed #C7B299;
+    }
+
+    html.dark .obs-desc-box,
+    [data-theme="dark"] .obs-desc-box {
+      background: #23201A;
+      border-color: #6B5C48;
+    }
+
     .node-sub-row.is-reorderable {
       cursor: grab;
       touch-action: none;
@@ -13394,101 +13405,92 @@ ${domainRule}
         listEl.addEventListener('lostpointercapture', finishDrag);
       }
 
-      // --- 3.0 Drawer 1: Observation Insight Node Drawer (In-Place Edit + 2-Line Hierarchy + Collapsed Detail) ---
-      function openObservationNodeDrawer(nodeRef, editMode = false) {
+      // --- 3.0 Drawer 1: Observation Insight Node Drawer (Unified Top Bar + Expanded Detail + Collapsed Correction) ---
+      function openObservationNodeDrawer(nodeRef, opts = {}) {
         const node = state.forestNodes.find(n => n.id === nodeRef.id) || nodeRef;
         if (!node) return;
+        const drawerOpts = (typeof opts === 'boolean') ? { editMode: opts } : (opts || {});
+        const editMode = Boolean(drawerOpts.editMode);
+        const moreMenuOpen = Boolean(drawerOpts.moreMenuOpen);
         const parentNode = node.parent_id ? state.forestNodes.find(n => n.id === node.parent_id) : null;
         const rootNode = node.parent_id ? getRootProblemForNode(node.id) : null;
         const children = getSortedChildrenForNode(node.id);
-        const childProblems = children.filter(ch => ch.node_kind !== 'observation');
-        const childObservations = children.filter(ch => ch.node_kind === 'observation');
         const history = Array.isArray(node.analysis_history) ? node.analysis_history : [];
         let curRefuted = Boolean(node.is_refuted);
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-              <div style="min-width:0;flex:1;">
-                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
-                  <span class="meta-tag-chip amber" id="obs-refute-chip">◎ 观察认识${curRefuted ? ' · 已推翻留档' : ' · 有效共识'}</span>
+            <!-- Unified Top Bar matching Sub-Problem Drawer: Type + [归档 | 编辑 | ⋯ | ×] -->
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span class="meta-tag-chip amber" id="obs-refute-chip" style="white-space:nowrap;">◎ 观察认识${curRefuted ? ' · 已归档' : ''}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  ${editMode ? `
+                    <button type="button" class="btn btn-primary btn-xs" id="obs-ed-save" style="min-height:28px;padding:0 10px;">保存</button>
+                    <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;">取消</button>
+                  ` : `
+                    <button type="button" class="btn btn-sage-soft btn-xs" id="obs-toggle-refute" style="min-height:28px;padding:0 10px;white-space:nowrap;">${curRefuted ? '恢复' : '归档'}</button>
+                    <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;white-space:nowrap;">编辑</button>
+                    <button type="button" class="btn-ghost btn-xs" id="obs-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>
+                    <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+                  `}
                 </div>
-                ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'obs')}
+              </div>
+              ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'obs')}
+              <div style="min-width:0;">
                 ${editMode ? `
                   <input id="obs-ed-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="核心认识标题" />
                 ` : `
-                  <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;${node.is_refuted ? 'text-decoration:line-through;opacity:0.75;' : ''}">${esc(node.short_title)}</h3>
-                `}
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                ${editMode ? `
-                  <button type="button" class="btn btn-primary btn-xs" id="obs-ed-save" style="min-height:28px;padding:0 10px;">保存</button>
-                  <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;">取消</button>
-                ` : `
-                  <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;">编辑</button>
-                  <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+                  <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;${curRefuted ? 'text-decoration:line-through;opacity:0.75;' : ''}">${esc(node.short_title)}</h3>
                 `}
               </div>
             </div>
 
+            ${moreMenuOpen && !editMode ? `
+              <div class="card-soft anim-up" id="obs-more-menu" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-soft btn-xs" id="obs-archive-node">移出列表</button>
+                <button type="button" class="btn btn-terra btn-xs" id="obs-del">删除观察</button>
+              </div>
+            ` : ''}
+
+            <!-- Detailed Description: Expanded by default, auto-height without inner scrollbar -->
             ${editMode ? `
               <div class="card-soft" style="padding:11px 12px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--sage-border);">
                 <label class="field-label" for="obs-ed-detail" style="margin:0;">详细描述</label>
                 <textarea id="obs-ed-detail" class="textarea textarea-autogrow" rows="1" placeholder="现象、案例或来源">${esc(node.raw_problem)}</textarea>
               </div>
             ` : `
-              <details class="card-soft" style="padding:9px 12px;background:#FAF6EE;border:1px dashed #C7B299;">
+              <details class="card-soft desc-details-box obs-desc-box" id="obs-detail-desc-details" open style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:#9A6421;">
-                  <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                    <span style="font-weight:600;flex-shrink:0;">详细描述</span>
-                    ${node.raw_problem && node.raw_problem !== node.short_title ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--ink-muted);">${esc(node.raw_problem)}</span>` : ''}
-                  </span>
+                  <span style="font-weight:600;">详细描述</span>
                   <span style="display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                 </summary>
                 <p style="margin:9px 0 0;padding-top:9px;border-top:1px dashed rgba(199,178,153,0.6);font-size:13.5px;line-height:1.65;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无详细描述')}</p>
               </details>
             `}
 
-            <!-- Top Action Bar -->
-            <div style="display:grid;grid-template-columns:1.35fr 0.8fr;gap:7px;">
-              <button type="button" class="btn btn-primary btn-xs" id="obs-add-child">+ 派生子问题</button>
-              <button type="button" class="btn btn-terra btn-xs" id="obs-del">${ICONS.trash} <span>删除</span></button>
-            </div>
-
-            <!-- Refute Toggle & One-Click Precipitate to 日积月累 -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-refute">
-                ${node.is_refuted ? '恢复为有效共识' : '标为已推翻留档'}
-              </button>
+            <!-- Single-Row Primary Actions right below Detailed Description: 派生子问题 | 沉淀为卡片 -->
+            <div id="obs-primary-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" class="btn btn-soft btn-xs" id="obs-add-child">+ 派生子问题</button>
               <button type="button" class="btn btn-sage-soft btn-xs" id="obs-to-card">
                 ${ICONS.capture} <span>沉淀为卡片</span>
               </button>
             </div>
 
-            <!-- Block 3: Chronological Append & Correction Log -->
-            <div class="card-soft" style="padding:12px 13px;display:flex;flex-direction:column;gap:8px;">
-              <label class="field-label" style="margin:0;" for="obs-hist-input">补充或修正这条观察</label>
-              <textarea id="obs-hist-input" class="textarea" rows="2" placeholder="补充或修正说明"></textarea>
-              <button type="button" class="btn btn-ink btn-xs btn-block" id="obs-hist-add">追加记录</button>
-            </div>
-
-            <div>
-              <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:8px;">补充与修正记录 (${history.length})</div>
-              ${history.length === 0 ? `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无补充记录</p>` : `
-                <div class="timeline">
-                  ${history.slice().reverse().map(h => `
-                    <div class="timeline-item">
-                      <span class="timeline-dot"></span>
-                      <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${formatTime(h.at)}${h.source ? ` · ${esc(h.source)}` : ''}</div>
-                      <div style="font-size:13px;color:var(--ink-secondary);line-height:1.58;white-space:pre-wrap;">${esc(h.content)}</div>
-                    </div>
-                  `).join('')}
-                </div>
-              `}
-            </div>
+            <!-- Collapsible Correction Input (Collapsed by Default) -->
+            <details class="card-soft" id="obs-correction-details" style="padding:9px 12px;">
+              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
+                <span style="font-weight:500;color:var(--ink-muted);">补充修正</span>
+                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+              </summary>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
+                <textarea id="obs-hist-input" class="textarea textarea-autogrow" rows="1" placeholder="补充或修正说明"></textarea>
+                <button type="button" class="btn btn-soft btn-xs btn-block" id="obs-hist-add">追加记录</button>
+              </div>
+            </details>
 
             ${children.length ? `
-              <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
+              <div id="obs-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
                 <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">子问题 (${children.length})${editMode && children.length > 1 ? ' · 拖动调序' : ''}</div>
                 <div id="obs-sub-problems-list" style="display:flex;flex-direction:column;gap:6px;">
                   ${children.map(ch => editMode ? `
@@ -13511,6 +13513,21 @@ ${domainRule}
                 </div>
               </div>
             ` : ''}
+
+            <div id="obs-history-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
+              <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:8px;">补充与修正记录 (${history.length})</div>
+              ${history.length === 0 ? `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无补充记录</p>` : `
+                <div class="timeline">
+                  ${history.slice().reverse().map(h => `
+                    <div class="timeline-item">
+                      <span class="timeline-dot"></span>
+                      <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${formatTime(h.at)}${h.source ? ` · ${esc(h.source)}` : ''}</div>
+                      <div style="font-size:13px;color:var(--ink-secondary);line-height:1.58;white-space:pre-wrap;">${esc(h.content)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
           </div>
         `);
 
@@ -13528,7 +13545,23 @@ ${domainRule}
           });
           openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'problem' });
         };
-        document.getElementById('obs-toggle-edit').onclick = () => openObservationNodeDrawer(node, !editMode);
+        document.getElementById('obs-toggle-edit').onclick = () => openObservationNodeDrawer(node, { editMode: !editMode, moreMenuOpen: false });
+
+        const obsToggleMore = document.getElementById('obs-toggle-more');
+        if (obsToggleMore) {
+          obsToggleMore.onclick = () => openObservationNodeDrawer(node, { editMode: false, moreMenuOpen: !moreMenuOpen });
+        }
+
+        const obsArchiveBtn = document.getElementById('obs-archive-node');
+        if (obsArchiveBtn) {
+          obsArchiveBtn.onclick = () => {
+            updateForestNodeOptimistic(node.id, { is_archived: true });
+            trackActivity('forest', 'node_archive', node.id, { source: 'obs_drawer' });
+            closeModal();
+            renderForestTab();
+            showToast('已移出当前列表');
+          };
+        }
 
         const obsEdSave = document.getElementById('obs-ed-save');
         if (obsEdSave) {
@@ -13551,39 +13584,38 @@ ${domainRule}
               autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
             }
             renderForestTab();
-            openObservationNodeDrawer(updated || node, false);
+            openObservationNodeDrawer(updated || node, { editMode: false });
             showToast('已更新观察认识');
           };
         }
 
-        let delArmed = false;
-        document.getElementById('obs-del').onclick = () => {
-          if (!delArmed) {
-            delArmed = true;
-            document.getElementById('obs-del').innerHTML = '<span>确认删除</span>';
-            return;
-          }
-          deleteForestNodeOptimistic(node.id);
-          closeModal();
-          renderForestTab();
-          showToast('观察节点已删除');
-        };
+        const obsDelBtn = document.getElementById('obs-del');
+        if (obsDelBtn) {
+          let delArmed = false;
+          obsDelBtn.onclick = () => {
+            if (!delArmed) {
+              delArmed = true;
+              obsDelBtn.textContent = '再点一次确认删除';
+              return;
+            }
+            deleteForestNodeOptimistic(node.id);
+            closeModal();
+            renderForestTab();
+            showToast('观察已删除');
+          };
+        }
 
-        document.getElementById('obs-toggle-refute').onclick = () => {
-          const nextRefuted = !curRefuted;
-          curRefuted = nextRefuted;
-          const updated = updateForestNodeOptimistic(node.id, { is_refuted: nextRefuted });
-          renderForestTab();
-          if (editMode) {
-            const chip = document.getElementById('obs-refute-chip');
-            if (chip) chip.textContent = `◎ 观察认识${nextRefuted ? ' · 已推翻留档' : ' · 有效共识'}`;
-            const toggleBtn = document.getElementById('obs-toggle-refute');
-            if (toggleBtn) toggleBtn.textContent = nextRefuted ? '恢复为有效共识' : '标为已推翻留档';
-          } else {
-            openObservationNodeDrawer(updated || node, false);
-          }
-          showToast(nextRefuted ? '已标为推翻留档，不再喂给 AI 作为前提' : '已恢复为本树有效前置共识');
-        };
+        const obsRefuteBtn = document.getElementById('obs-toggle-refute');
+        if (obsRefuteBtn) {
+          obsRefuteBtn.onclick = () => {
+            const nextRefuted = !curRefuted;
+            curRefuted = nextRefuted;
+            const updated = updateForestNodeOptimistic(node.id, { is_refuted: nextRefuted });
+            renderForestTab();
+            openObservationNodeDrawer(updated || node, { editMode: false, moreMenuOpen: false });
+            showToast(nextRefuted ? '已归档留存，不再喂给 AI 作为前提' : '已恢复为本树有效共识');
+          };
+        }
 
         document.getElementById('obs-to-card').onclick = () => {
           const root = getRootProblemForNode(node.id);
