@@ -12780,7 +12780,7 @@ ${domainRule}
         const rootText = rootNode ? rootNode.short_title : (node.tree_label || '未指定');
         return `
           <div style="display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--ink-muted);margin-bottom:4px;">
-            <div class="line-clamp-1">直接父问题：${parentNode ? `<button type="button" class="btn-link-inline" id="${idPrefix}-jump-parent">${esc(parentText)}</button>` : esc(parentText)}</div>
+            <div class="line-clamp-1">父问题：${parentNode ? `<button type="button" class="btn-link-inline" id="${idPrefix}-jump-parent">${esc(parentText)}</button>` : esc(parentText)}</div>
             <div class="line-clamp-1">根问题：${rootNode ? `<button type="button" class="btn-link-inline" id="${idPrefix}-jump-root">${esc(rootText)}</button>` : esc(rootText)}</div>
           </div>
         `;
@@ -12888,9 +12888,9 @@ ${domainRule}
               <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
                 ${editMode ? `
                   <button type="button" class="btn btn-primary btn-xs" id="obs-ed-save" style="min-height:28px;padding:0 10px;">保存</button>
-                  <button type="button" class="btn-ghost btn-xs" id="obs-toggle-edit" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);">取消</button>
+                  <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;">取消</button>
                 ` : `
-                  <button type="button" class="btn-ghost btn-xs" id="obs-toggle-edit" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);">编辑</button>
+                  <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;">编辑</button>
                   <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
                 `}
               </div>
@@ -13084,9 +13084,9 @@ ${domainRule}
               <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
                 ${editMode ? `
                   <button type="button" class="btn btn-primary btn-xs" id="clr-edit-save" style="min-height:28px;padding:0 10px;">保存</button>
-                  <button type="button" class="btn-ghost btn-xs" id="clr-edit-cancel" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);">取消</button>
+                  <button type="button" class="btn btn-soft btn-xs" id="clr-edit-cancel" style="min-height:28px;padding:0 10px;">取消</button>
                 ` : `
-                  <button type="button" class="btn-ghost btn-xs" id="clr-toggle-edit" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);">编辑</button>
+                  <button type="button" class="btn btn-soft btn-xs" id="clr-toggle-edit" style="min-height:28px;padding:0 10px;">编辑</button>
                   <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
                 `}
               </div>
@@ -13690,30 +13690,30 @@ ${domainRule}
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-              <div style="min-width:0;flex:1;">
-                ${isRootProblem ? `
-                  <div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">
-                    顶层问题${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
-                  </div>
-                ` : `
-                  ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'nd')}
-                  ${node.parallel_group ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:3px;">并列：${esc(formatParallelGroupLabel(node.parallel_group))}</div>` : ''}
-                `}
+            <!-- Top Action Bar: 「想透了，转为执行卡」 to the LEFT of 「编辑」 button -->
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span style="font-size:11px;color:var(--ink-muted);white-space:nowrap;">
+                  ${isRootProblem ? '顶层问题' : '子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
+                </span>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  ${editMetaMode ? `
+                    <button type="button" class="btn btn-primary btn-xs" id="nd-meta-save" style="min-height:28px;padding:0 10px;">保存</button>
+                    <button type="button" class="btn btn-soft btn-xs" id="nd-meta-cancel" style="min-height:28px;padding:0 10px;">取消</button>
+                  ` : `
+                    ${!node.is_meta ? `<button type="button" class="btn btn-sage-soft btn-xs" id="nd-convert-clear" style="min-height:28px;padding:0 9px;white-space:nowrap;">想透了，转为执行卡</button>` : ''}
+                    <button type="button" class="btn btn-soft btn-xs" id="nd-toggle-edit-meta" style="min-height:28px;padding:0 10px;white-space:nowrap;">编辑</button>
+                    ${!node.is_meta ? `<button type="button" class="btn-ghost btn-xs" id="nd-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>` : ''}
+                    <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+                  `}
+                </div>
+              </div>
+              <div style="min-width:0;">
+                ${!isRootProblem ? renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'nd') : ''}
                 ${editMetaMode ? `
                   <input id="nd-meta-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
                 ` : `
                   <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
-                `}
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                ${editMetaMode ? `
-                  <button type="button" class="btn btn-primary btn-xs" id="nd-meta-save" style="min-height:28px;padding:0 10px;">保存</button>
-                  <button type="button" class="btn-ghost btn-xs" id="nd-meta-cancel" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);">取消</button>
-                ` : `
-                  <button type="button" class="btn-ghost btn-xs" id="nd-toggle-edit-meta" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);">编辑</button>
-                  ${!node.is_meta ? `<button type="button" class="btn-ghost btn-xs" id="nd-toggle-more" style="padding:4px 7px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>` : ''}
-                  <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
                 `}
               </div>
             </div>
@@ -13781,7 +13781,7 @@ ${domainRule}
                   <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
                     ${!node.is_meta ? `
                       <div>
-                        <label class="field-label" for="nd-meta-parent">直接父问题</label>
+                        <label class="field-label" for="nd-meta-parent">父问题</label>
                         <select id="nd-meta-parent" class="select" style="font-size:13px;">
                           <option value="">独立顶层大问题</option>
                           ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>挂于：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
@@ -13840,7 +13840,18 @@ ${domainRule}
                   <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未填写渴望</p>
                 `}
               </div>
-            ` : `
+            ` : ''}
+
+            <!-- Quick Append Progress Note (Positioned right BEFORE Next Step!) -->
+            <div class="card-soft" style="padding:11px 13px;display:flex;flex-direction:column;gap:8px;">
+              <label class="field-label" style="margin:0;" for="nd-hist-input">记一条推进 / 想法</label>
+              <div style="display:flex;gap:6px;align-items:flex-end;">
+                <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
+                <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
+              </div>
+            </div>
+
+            ${!isRootProblem ? `
               <!-- Child Problem: Single Primary Action Focus (Next Step) -->
               <div class="card" style="padding:12px 14px;border-color:${node.next_micro_step ? 'var(--sage-border)' : 'var(--border)'};">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
@@ -13857,26 +13868,7 @@ ${domainRule}
                   <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步</p>
                 `}
               </div>
-            `}
-
-            <!-- Action Block: 「想透了，转为执行卡」 on TOP, remaining 3 actions in ONE single row -->
-            <div style="display:flex;flex-direction:column;gap:7px;">
-              ${!node.is_meta ? `
-                <button type="button" class="btn btn-soft btn-xs btn-block" id="nd-convert-clear">想透了，转为执行卡</button>
-              ` : ''}
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;">
-                <button type="button" class="btn btn-soft btn-xs" id="nd-add-child" style="padding:0 6px;white-space:nowrap;">+ 子问题</button>
-                <button type="button" class="btn btn-soft btn-xs" id="nd-add-obs" style="padding:0 6px;white-space:nowrap;">+ 观察认识</button>
-                <button type="button" class="btn btn-sage-soft btn-xs" id="nd-ai-split" style="padding:0 6px;white-space:nowrap;" ${drawerState.loadingSplit ? 'disabled' : ''}>
-                  ${ICONS.sparkle} <span>${drawerState.loadingSplit ? '拆解中...' : 'AI 帮拆'}</span>
-                </button>
-              </div>
-            </div>
-
-            ${aiSplitPreviewHtml}
-            ${aiStepPreviewHtml}
-
-            ${isRootProblem ? `
+            ` : `
               <details class="card-soft" style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
                   <span>可选：为此顶层问题设定下一步抓手${node.next_micro_step ? '（已设）' : ''}</span>
@@ -13893,16 +13885,19 @@ ${domainRule}
                   </div>
                 </div>
               </details>
-            ` : ''}
+            `}
 
-            <!-- Quick Append Progress Note (Soft Button — Never Competes With Primary CTA) -->
-            <div class="card-soft" style="padding:11px 13px;display:flex;flex-direction:column;gap:8px;">
-              <label class="field-label" style="margin:0;" for="nd-hist-input">记一条推进 / 想法</label>
-              <div style="display:flex;gap:6px;align-items:flex-end;">
-                <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
-                <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
-              </div>
+            <!-- Single-Row 3 Actions (+ 子问题 | + 观察认识 | AI 帮拆) -->
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;">
+              <button type="button" class="btn btn-soft btn-xs" id="nd-add-child" style="padding:0 6px;white-space:nowrap;">+ 子问题</button>
+              <button type="button" class="btn btn-soft btn-xs" id="nd-add-obs" style="padding:0 6px;white-space:nowrap;">+ 观察认识</button>
+              <button type="button" class="btn btn-sage-soft btn-xs" id="nd-ai-split" style="padding:0 6px;white-space:nowrap;" ${drawerState.loadingSplit ? 'disabled' : ''}>
+                ${ICONS.sparkle} <span>${drawerState.loadingSplit ? '拆解中...' : 'AI 帮拆'}</span>
+              </button>
             </div>
+
+            ${aiSplitPreviewHtml}
+            ${aiStepPreviewHtml}
 
             <!-- Collapsible Reverse-Chronological History (Shows Latest 2 by Default) -->
             <div>
