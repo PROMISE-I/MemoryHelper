@@ -2091,6 +2091,76 @@
       outline: none;
     }
 
+    .status-dropdown-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .status-select-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      min-height: 30px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .status-select-pill:hover,
+    .status-select-pill[aria-expanded="true"] {
+      border-color: var(--sage);
+    }
+
+    .status-dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 5px);
+      min-width: 112px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .status-dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .status-dropdown-item:hover {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .status-dropdown-item.active {
+      background: var(--sage-soft);
+      color: var(--sage);
+    }
+
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -13688,13 +13758,31 @@ ${domainRule}
         const detailPreviewText = String(node.refined_problem || node.raw_problem || '').trim();
         const hasDetailPreview = Boolean(detailPreviewText && detailPreviewText !== node.short_title);
 
+        const statusSelectHtml = `
+          <div class="status-dropdown-wrap" id="nd-status-wrap">
+            <button type="button" class="status-select-pill" id="nd-status-trigger" aria-haspopup="listbox" aria-expanded="false" title="切换问题状态">
+              <span class="status-dot ${normSt}" id="nd-status-dot"></span>
+              <span id="nd-status-label">${FOREST_STATUS_META[normSt]?.label || '未进行'}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-muted);margin-left:1px;"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="status-dropdown-menu hidden" id="nd-status-menu" role="listbox">
+              ${['todo', 'doing', 'done'].map(stKey => `
+                <button type="button" class="status-dropdown-item ${normSt === stKey ? 'active' : ''}" data-nd-status="${stKey}" role="option" aria-selected="${normSt === stKey ? 'true' : 'false'}">
+                  <span class="status-dot ${stKey}"></span>
+                  <span>${FOREST_STATUS_META[stKey].label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- Top Action Bar: 「想透了，转为执行卡」 to the LEFT of 「编辑」 button -->
+            <!-- Top Action Bar: 「类型：子问题/顶层问题」 + 「想透了，转为执行卡」 to the LEFT of 「编辑」 button -->
             <div style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <span style="font-size:11px;color:var(--ink-muted);white-space:nowrap;">
-                  ${isRootProblem ? '顶层问题' : '子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
+                <span style="font-size:11.5px;color:var(--ink-muted);white-space:nowrap;">
+                  ${isRootProblem ? '类型：顶层问题' : '类型：子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
                 </span>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                   ${editMetaMode ? `
@@ -13708,14 +13796,32 @@ ${domainRule}
                   `}
                 </div>
               </div>
-              <div style="min-width:0;">
-                ${!isRootProblem ? renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'nd') : ''}
-                ${editMetaMode ? `
-                  <input id="nd-meta-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
-                ` : `
-                  <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
-                `}
-              </div>
+              ${!isRootProblem ? `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <div style="min-width:0;flex:1;">
+                    ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'nd')}
+                  </div>
+                  ${statusSelectHtml}
+                </div>
+                <div style="min-width:0;">
+                  ${editMetaMode ? `
+                    <input id="nd-meta-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
+                  ` : `
+                    <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
+                  `}
+                </div>
+              ` : `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <div style="min-width:0;flex:1;">
+                    ${editMetaMode ? `
+                      <input id="nd-meta-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
+                    ` : `
+                      <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
+                    `}
+                  </div>
+                  ${statusSelectHtml}
+                </div>
+              `}
             </div>
 
             ${moreMenuOpen && !editMetaMode && !node.is_meta ? `
@@ -13751,16 +13857,7 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Orthogonal 3-State Switcher (未进行 / 进行中 / 已完成) -->
-            <div class="seg-bar" style="margin:0;" role="tablist">
-              ${['todo', 'doing', 'done'].map(stKey => `
-                <button type="button" class="seg-btn ${normSt === stKey ? 'active' : ''}" data-nd-status="${stKey}" style="display:inline-flex;align-items:center;justify-content:center;gap:5px;">
-                  <span class="status-dot ${stKey}"></span><span>${FOREST_STATUS_META[stKey].label}</span>
-                </button>
-              `).join('')}
-            </div>
-
-            <!-- Detailed Description: In-Place Editable when editMetaMode is ON, Collapsed by Default when OFF -->
+            <!-- Detailed Description: In-Place Editable when editMetaMode is ON, EXPANDED by Default when OFF -->
             ${editMetaMode ? `
               <div class="card-soft anim-up" style="padding:11px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:9px;">
                 <div>
@@ -13802,12 +13899,9 @@ ${domainRule}
                 </details>
               </div>
             ` : `
-              <details class="card-soft" id="nd-detail-desc-details" style="padding:9px 12px;">
+              <details class="card-soft" id="nd-detail-desc-details" open style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                  <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                    <span style="font-weight:500;color:var(--ink-muted);flex-shrink:0;">详细描述</span>
-                    ${hasDetailPreview ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--ink-muted);opacity:0.78;">${esc(detailPreviewText)}</span>` : ''}
-                  </span>
+                  <span style="font-weight:500;color:var(--ink-muted);">详细描述</span>
                   <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                 </summary>
                 <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
@@ -13842,50 +13936,40 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Quick Append Progress Note (Positioned right BEFORE Next Step!) -->
-            <div class="card-soft" style="padding:11px 13px;display:flex;flex-direction:column;gap:8px;">
-              <label class="field-label" style="margin:0;" for="nd-hist-input">记一条推进 / 想法</label>
-              <div style="display:flex;gap:6px;align-items:flex-end;">
+            <!-- Quick Append Progress Note (COLLAPSED by default, positioned right BEFORE Next Step!) -->
+            <details class="card-soft" id="nd-hist-input-details" style="padding:9px 12px;">
+              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
+                <span style="font-weight:500;color:var(--ink-muted);">记一条推进 / 想法</span>
+                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+              </summary>
+              <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;gap:6px;align-items:flex-end;">
                 <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
                 <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
               </div>
-            </div>
+            </details>
 
-            ${!isRootProblem ? `
-              <!-- Child Problem: Single Primary Action Focus (Next Step) -->
-              <div class="card" style="padding:12px 14px;border-color:${node.next_micro_step ? 'var(--sage-border)' : 'var(--border)'};">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                  <span style="font-size:12px;font-weight:600;color:var(--sage);">下一步抓手</span>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    <button type="button" class="btn-ghost btn-xs" id="nd-ai-step" style="padding:2px 6px;min-height:24px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
-                    <button type="button" class="btn-ghost btn-xs" id="nd-edit-step" style="padding:2px 6px;min-height:24px;">编辑</button>
-                  </div>
+            <!-- Next Step (COLLAPSED by default for both child & root; auto-opens only during active AI step suggestion) -->
+            <details class="card-soft" id="nd-next-step-details" ${(drawerState.loadingStep || stepDraft) ? 'open' : ''} style="padding:9px 12px;${node.next_micro_step ? 'border:1px solid var(--sage-border);' : ''}">
+              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
+                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                  <span style="font-weight:600;color:var(--sage);flex-shrink:0;">下一步抓手</span>
+                  ${node.next_micro_step ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--ink-secondary);">${esc(node.next_micro_step)}</span>` : `<span style="font-size:11.5px;color:var(--ink-muted);opacity:0.75;">未设定</span>`}
+                </span>
+                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+              </summary>
+              <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+                  <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" style="min-height:26px;padding:0 9px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
+                  <button type="button" class="btn btn-soft btn-xs" id="nd-edit-step" style="min-height:26px;padding:0 9px;">编辑</button>
                 </div>
                 ${node.next_micro_step ? `
-                  <p style="margin:0 0 10px;font-size:14px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
+                  <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
                   <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
                 ` : `
                   <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步</p>
                 `}
               </div>
-            ` : `
-              <details class="card-soft" style="padding:9px 12px;">
-                <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
-                  <span>可选：为此顶层问题设定下一步抓手${node.next_micro_step ? '（已设）' : ''}</span>
-                  <span>${ICONS.chevronRight}</span>
-                </summary>
-                <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
-                  ${node.next_micro_step ? `
-                    <p style="margin:0;font-size:13px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
-                    <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
-                  ` : `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无</p>`}
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                    <button type="button" class="btn btn-soft btn-xs" id="nd-edit-step">编辑抓手</button>
-                    <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 给抓手'}</span></button>
-                  </div>
-                </div>
-              </details>
-            `}
+            </details>
 
             <!-- Single-Row 3 Actions (+ 子问题 | + 观察认识 | AI 帮拆) -->
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;">
@@ -14089,19 +14173,42 @@ ${domainRule}
           };
         }
 
-        // Status switcher (todo / doing / done)
-        document.querySelectorAll('[data-nd-status]').forEach(btn => {
-          btn.onclick = () => {
-            const nextSt = btn.getAttribute('data-nd-status');
-            if (nextSt === normSt) return;
-            const updated = updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
-            trackActivity('forest', 'node_status_change', node.id, { from: normSt, to: nextSt });
-            scheduleIgnitionPreheat();
-            renderForestTab();
-            openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-            showToast(`状态已更新为「${FOREST_STATUS_META[nextSt].label}」`);
+        // Custom Status Dropdown Switcher (todo / doing / done — exact dot UI, zero native arrow glitch)
+        const statusTrigger = document.getElementById('nd-status-trigger');
+        const statusMenu = document.getElementById('nd-status-menu');
+        const statusWrap = document.getElementById('nd-status-wrap');
+        if (window.__neihuaNdStatusOutside) {
+          document.removeEventListener('click', window.__neihuaNdStatusOutside);
+          window.__neihuaNdStatusOutside = null;
+        }
+        if (statusTrigger && statusMenu && statusWrap) {
+          const setStatusMenuOpen = (open) => {
+            statusMenu.classList.toggle('hidden', !open);
+            statusTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
           };
-        });
+          statusTrigger.onclick = (e) => {
+            e.stopPropagation();
+            setStatusMenuOpen(statusMenu.classList.contains('hidden'));
+          };
+          window.__neihuaNdStatusOutside = (e) => {
+            if (!statusWrap.contains(e.target)) setStatusMenuOpen(false);
+          };
+          document.addEventListener('click', window.__neihuaNdStatusOutside);
+          statusMenu.querySelectorAll('[data-nd-status]').forEach(btn => {
+            btn.onclick = (e) => {
+              e.stopPropagation();
+              const nextSt = btn.getAttribute('data-nd-status');
+              setStatusMenuOpen(false);
+              if (nextSt === normSt) return;
+              const updated = updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
+              trackActivity('forest', 'node_status_change', node.id, { from: normSt, to: nextSt });
+              scheduleIgnitionPreheat();
+              renderForestTab();
+              openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
+              showToast(`状态已更新为「${FOREST_STATUS_META[nextSt].label}」`);
+            };
+          });
+        }
 
         // Revert refined problem
         const clearRefBtn = document.getElementById('nd-clear-refined');
