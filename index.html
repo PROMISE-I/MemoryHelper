@@ -2161,6 +2161,40 @@
       color: var(--sage);
     }
 
+    .node-sub-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .node-sub-row:hover {
+      border-color: var(--sage-border);
+      background: var(--surface-soft);
+    }
+
+    .node-sub-row.is-obs {
+      background: #FAF6EE;
+      border-style: dashed;
+      border-color: #D8C7AF;
+    }
+
+    [data-theme="dark"] .node-sub-row.is-obs {
+      background: #23201A;
+      border-color: #6B5C48;
+    }
+
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -12584,7 +12618,7 @@ ${domainRule}
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <h3 style="margin:0;font-size:16px;font-weight:600;">转为执行卡</h3>
+              <h3 style="margin:0;font-size:16px;font-weight:600;">归档为执行卡</h3>
               <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
             </div>
             <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55;">
@@ -12939,6 +12973,8 @@ ${domainRule}
         const parentNode = node.parent_id ? state.forestNodes.find(n => n.id === node.parent_id) : null;
         const rootNode = node.parent_id ? getRootProblemForNode(node.id) : null;
         const children = state.forestNodes.filter(n => n.parent_id === node.id && !n.is_archived);
+        const childProblems = children.filter(ch => ch.node_kind !== 'observation');
+        const childObservations = children.filter(ch => ch.node_kind === 'observation');
         const history = Array.isArray(node.analysis_history) ? node.analysis_history : [];
 
         openModal(`
@@ -13024,11 +13060,15 @@ ${domainRule}
 
             ${children.length ? `
               <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">由此观察派生出的子问题 (${children.length})</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">子问题 (${children.length})</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
                   ${children.map(ch => `
-                    <button type="button" class="preset-chip" data-obs-open-child="${esc(ch.id)}" style="display:inline-flex;align-items:center;gap:5px;">
-                      <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}"></span><span>${esc(ch.short_title)}</span>
+                    <button type="button" class="node-sub-row" data-obs-open-child="${esc(ch.id)}">
+                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
+                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
+                      </span>
+                      <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                     </button>
                   `).join('')}
                 </div>
@@ -13663,6 +13703,8 @@ ${domainRule}
         }
 
         const children = state.forestNodes.filter(n => n.parent_id === node.id && !n.is_archived);
+        const childProblems = children.filter(ch => ch.node_kind !== 'observation');
+        const childObservations = children.filter(ch => ch.node_kind === 'observation');
         const parentNode = node.parent_id ? state.forestNodes.find(n => n.id === node.parent_id) : null;
         const history = Array.isArray(node.analysis_history) ? node.analysis_history : [];
         const splitDraft = drawerState.splitDraft || null;
@@ -13789,7 +13831,7 @@ ${domainRule}
                     <button type="button" class="btn btn-primary btn-xs" id="nd-meta-save" style="min-height:28px;padding:0 10px;">保存</button>
                     <button type="button" class="btn btn-soft btn-xs" id="nd-meta-cancel" style="min-height:28px;padding:0 10px;">取消</button>
                   ` : `
-                    ${!node.is_meta ? `<button type="button" class="btn btn-sage-soft btn-xs" id="nd-convert-clear" style="min-height:28px;padding:0 9px;white-space:nowrap;">想透了，转为执行卡</button>` : ''}
+                    ${!node.is_meta ? `<button type="button" class="btn btn-sage-soft btn-xs" id="nd-convert-clear" style="min-height:28px;padding:0 10px;white-space:nowrap;">归档</button>` : ''}
                     <button type="button" class="btn btn-soft btn-xs" id="nd-toggle-edit-meta" style="min-height:28px;padding:0 10px;white-space:nowrap;">编辑</button>
                     ${!node.is_meta ? `<button type="button" class="btn-ghost btn-xs" id="nd-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>` : ''}
                     <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
@@ -13826,7 +13868,7 @@ ${domainRule}
 
             ${moreMenuOpen && !editMetaMode && !node.is_meta ? `
               <div class="card-soft anim-up" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
-                <button type="button" class="btn btn-soft btn-xs" id="nd-archive-node">归档（移出列表）</button>
+                <button type="button" class="btn btn-soft btn-xs" id="nd-archive-node">移出列表</button>
                 <button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除节点</button>
               </div>
             ` : ''}
@@ -13936,38 +13978,41 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Quick Append Progress Note (COLLAPSED by default, positioned right BEFORE Next Step!) -->
-            <details class="card-soft" id="nd-hist-input-details" style="padding:9px 12px;">
-              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                <span style="font-weight:500;color:var(--ink-muted);">记一条推进 / 想法</span>
-                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-              </summary>
-              <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;gap:6px;align-items:flex-end;">
-                <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
-                <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
-              </div>
-            </details>
-
-            <!-- Next Step (COLLAPSED by default for both child & root; auto-opens only during active AI step suggestion) -->
-            <details class="card-soft" id="nd-next-step-details" ${(drawerState.loadingStep || stepDraft) ? 'open' : ''} style="padding:9px 12px;${node.next_micro_step ? 'border:1px solid var(--sage-border);' : ''}">
+            <!-- Combined Collapsible Section: 「临时想法」 (Progress Note + Next Step, collapsed by default) -->
+            <details class="card-soft" id="nd-temp-thoughts-details" ${(drawerState.loadingStep || stepDraft) ? 'open' : ''} style="padding:9px 12px;">
               <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
                 <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                  <span style="font-weight:600;color:var(--sage);flex-shrink:0;">下一步抓手</span>
-                  ${node.next_micro_step ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--ink-secondary);">${esc(node.next_micro_step)}</span>` : `<span style="font-size:11.5px;color:var(--ink-muted);opacity:0.75;">未设定</span>`}
+                  <span style="font-weight:500;color:var(--ink-muted);flex-shrink:0;">临时想法</span>
+                  ${node.next_micro_step ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--sage);">下一步：${esc(node.next_micro_step)}</span>` : ''}
                 </span>
                 <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
               </summary>
-              <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
-                  <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" style="min-height:26px;padding:0 9px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
-                  <button type="button" class="btn btn-soft btn-xs" id="nd-edit-step" style="min-height:26px;padding:0 9px;">编辑</button>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:12px;">
+                <!-- 1. Quick Progress Note -->
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <label class="field-label" style="margin:0;" for="nd-hist-input">记一条推进 / 想法</label>
+                  <div style="display:flex;gap:6px;align-items:flex-end;">
+                    <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
+                    <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
+                  </div>
                 </div>
-                ${node.next_micro_step ? `
-                  <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
-                  <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
-                ` : `
-                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步</p>
-                `}
+
+                <!-- 2. Next Step -->
+                <div style="padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span style="font-size:12px;font-weight:600;color:var(--sage);">下一步抓手</span>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" style="min-height:26px;padding:0 9px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
+                      <button type="button" class="btn btn-soft btn-xs" id="nd-edit-step" style="min-height:26px;padding:0 9px;">编辑</button>
+                    </div>
+                  </div>
+                  ${node.next_micro_step ? `
+                    <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
+                    <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
+                  ` : `
+                    <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步</p>
+                  `}
+                </div>
               </div>
             </details>
 
@@ -14021,14 +14066,36 @@ ${domainRule}
               </div>
             ` : ''}
 
-            ${children.length ? `
-              <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">下属节点 (${children.length})</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  ${children.map(ch => `
-                    <button type="button" class="preset-chip" data-open-child="${esc(ch.id)}" style="display:inline-flex;align-items:center;gap:5px;${ch.node_kind === 'observation' ? 'border-style:dashed;background:#FAF6EE;' : ''}">
-                      ${ch.node_kind === 'observation' ? '<span style="color:#9A6421;">◎</span>' : `<span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}"></span>`}
-                      <span>${esc(ch.short_title)}</span>
+            ${childProblems.length ? `
+              <div id="nd-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
+                <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:7px;">子问题 (${childProblems.length})</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  ${childProblems.map(ch => `
+                    <button type="button" class="node-sub-row" data-open-child="${esc(ch.id)}">
+                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
+                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
+                        ${ch.problem_mode === 'clear' ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--sage-soft);color:var(--sage);flex-shrink:0;">执行卡</span>` : ''}
+                      </span>
+                      <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${childObservations.length ? `
+              <div id="nd-sub-obs-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
+                <div style="font-size:12px;font-weight:500;color:#9A6421;margin-bottom:7px;">观察认识 (${childObservations.length})</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  ${childObservations.map(ob => `
+                    <button type="button" class="node-sub-row is-obs" data-open-child="${esc(ob.id)}">
+                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        <span style="color:#9A6421;flex-shrink:0;">◎</span>
+                        <span style="min-width:0;word-break:break-word;${ob.is_refuted ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(ob.short_title)}</span>
+                        ${ob.is_refuted ? `<span style="font-size:10px;color:var(--ink-muted);flex-shrink:0;">已推翻</span>` : ''}
+                      </span>
+                      <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                     </button>
                   `).join('')}
                 </div>
