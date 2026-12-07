@@ -525,11 +525,43 @@
       flex-direction: column;
     }
 
+    .global-sync-bar {
+      position: sticky;
+      top: 0;
+      z-index: 55;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: calc(var(--safe-top) + 6px) 16px 6px;
+      background: rgba(248, 246, 241, 0.94);
+      border-bottom: 1px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    html.dark .global-sync-bar,
+    [data-theme="dark"] .global-sync-bar {
+      background: rgba(22, 21, 19, 0.94);
+    }
+
+    body:has(#modal-root:not(.hidden)) .global-sync-bar {
+      background: transparent;
+      border-bottom-color: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      pointer-events: none;
+    }
+
+    body:has(#modal-root:not(.hidden)) .global-sync-bar .sync-dot-wrap {
+      pointer-events: auto;
+      box-shadow: var(--shadow-sm);
+    }
+
     .tab-container {
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 96px);
+      padding: 6px 16px calc(var(--safe-bottom) + 96px);
     }
 
     .page-header {
@@ -2205,9 +2237,34 @@
       border-color: #D8C7AF;
     }
 
+    html.dark .node-sub-row.is-obs,
     [data-theme="dark"] .node-sub-row.is-obs {
       background: #23201A;
       border-color: #6B5C48;
+    }
+
+    .node-sub-row.is-reorderable {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .node-sub-row.is-reorderable:active,
+    .node-sub-row.is-dragging {
+      cursor: grabbing;
+      border-color: var(--sage);
+      background: var(--sage-soft);
+      box-shadow: 0 4px 12px rgba(45, 76, 56, 0.14);
+      opacity: 0.95;
+    }
+
+    .drag-grip {
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      opacity: 0.72;
     }
 
     .line-clamp-2 {
@@ -2368,7 +2425,7 @@
     .modal-sheet {
       width: 100%;
       max-width: 480px;
-      max-height: 88dvh;
+      max-height: min(88dvh, calc(100dvh - 46px));
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
@@ -3263,6 +3320,14 @@
         });
         syncAll();
         requestAnimationFrame(syncAll);
+        if (typeof ResizeObserver === 'function') {
+          if (container.__autoGrowRo) {
+            try { container.__autoGrowRo.disconnect(); } catch {}
+          }
+          const ro = new ResizeObserver(() => syncAll());
+          ro.observe(container);
+          container.__autoGrowRo = ro;
+        }
       }
 
       function openModal(html) {
@@ -3278,8 +3343,13 @@
       function closeModal() {
         clearModalStack();
         const root = document.getElementById('modal-root');
+        const sheet = document.getElementById('modal-sheet');
+        if (sheet && sheet.__autoGrowRo) {
+          try { sheet.__autoGrowRo.disconnect(); } catch {}
+          sheet.__autoGrowRo = null;
+        }
         root.classList.add('hidden');
-        document.getElementById('modal-sheet').innerHTML = '';
+        sheet.innerHTML = '';
         document.body.classList.remove('modal-open');
       }
 
@@ -3450,20 +3520,48 @@
           .map(([name, count]) => ({ name, count }));
       }
 
-      function setSyncStatus(status) {
-        state.syncStatus = status;
+      let syncStatusStartedAt = 0;
+      let syncOkTimer = null;
+
+      function applySyncStatusDom(status) {
         const dot = document.getElementById('sync-dot');
         const txt = document.getElementById('sync-dot-text');
         if (!dot || !txt) return;
         const pending = state.syncQueue.length;
         dot.className = 'sync-dot' + (status === 'syncing' ? ' syncing' : (status === 'error' || pending > 0) ? ' error' : '');
         if (status === 'syncing') {
-          txt.textContent = pending > 0 ? `同步中 (${pending})` : '同步中';
+          txt.textContent = pending > 1 ? `正在同步 (${pending})` : '正在同步';
         } else if (status === 'error' || pending > 0) {
-          txt.textContent = pending > 0 ? `待同步 (${pending})` : '待重试';
+          txt.textContent = pending > 0 ? `未同步 (${pending})` : '未同步 · 重试';
         } else {
-          txt.textContent = '云端已同步';
+          txt.textContent = '已同步';
         }
+      }
+
+      function setSyncStatus(status) {
+        state.syncStatus = status;
+        if (syncOkTimer) {
+          clearTimeout(syncOkTimer);
+          syncOkTimer = null;
+        }
+        if (status === 'syncing') {
+          syncStatusStartedAt = Date.now();
+          applySyncStatusDom('syncing');
+          return;
+        }
+        if (status === 'ok' && state.syncQueue.length === 0) {
+          const elapsed = Date.now() - syncStatusStartedAt;
+          if (syncStatusStartedAt > 0 && elapsed < 260) {
+            syncOkTimer = setTimeout(() => {
+              syncOkTimer = null;
+              if (state.syncStatus === 'ok' && state.syncQueue.length === 0) {
+                applySyncStatusDom('ok');
+              }
+            }, 260 - elapsed);
+            return;
+          }
+        }
+        applySyncStatusDom(status);
       }
 
       // =====================================================================
@@ -4688,6 +4786,7 @@
           ...op
         });
         persistSyncQueue();
+        setSyncStatus('syncing');
         flushSyncQueue();
       }
 
@@ -7295,6 +7394,12 @@ ${domainRule}
 
         if (!state.appMounted) {
           appMain.innerHTML = `
+            <header class="global-sync-bar" id="global-sync-bar">
+              <button type="button" class="sync-dot-wrap" id="btn-global-sync" title="点击立即同步" style="padding:3px 10px;font-size:11.5px;">
+                <span id="sync-dot" class="sync-dot"></span>
+                <span id="sync-dot-text">已同步</span>
+              </button>
+            </header>
             <main class="tab-container">
               <!-- Space 1: Default Home - Ignition -->
               <section id="view-ignition" style="flex:1;display:flex;flex-direction:column;"></section>
@@ -7360,6 +7465,37 @@ ${domainRule}
           document.getElementById('btn-capture-fab').addEventListener('click', () => {
             switchTab('capture-card');
           });
+          const globalSyncBtn = document.getElementById('btn-global-sync');
+          if (globalSyncBtn) {
+            globalSyncBtn.addEventListener('click', async () => {
+              if (state.syncQueue.length > 0) {
+                setSyncStatus('syncing');
+                await flushSyncQueue();
+                showToast(state.syncQueue.length === 0 ? '已与远端同步' : '网络尚未恢复，稍后自动重试');
+              } else {
+                try {
+                  await fetchAllUserData(() => {
+                    if (state.activeTab === 'ignition') renderIgnitionTab();
+                    if (state.activeTab === 'forest') renderForestTab();
+                  });
+                  if (state.activeTab === 'preserve') {
+                    buildTodayQueue();
+                    renderReviewTab();
+                    renderLibraryTab();
+                  } else if (state.activeTab === 'cabinet') {
+                    renderCabinetTab();
+                  } else if (state.activeTab === 'settings') {
+                    renderSettingsTab();
+                  }
+                  showToast('已与远端同步最新数据');
+                } catch (err) {
+                  setSyncStatus('error');
+                  showToast(err.message || '同步失败');
+                }
+              }
+            });
+          }
+          applySyncStatusDom(state.syncQueue.length > 0 ? 'syncing' : (state.syncStatus || 'ok'));
 
           state.appMounted = true;
           trackActivity('system', 'session_start', null, {
@@ -8067,7 +8203,6 @@ ${domainRule}
         let roots = getForestRootProblems();
         if (roots.length === 0) roots = getForestRootProblems({ includeClearStandalone: true });
         const activeQuote = ensureSessionQuoteReady();
-        const dotClass = state.syncStatus === 'syncing' ? 'syncing' : (state.syncStatus === 'error' || state.syncQueue.length > 0) ? 'error' : '';
 
         // Resolve currently focused root problem
         const cachedRecId = state.prefs.ignition_cache?.recommended_root_id || '';
@@ -8115,16 +8250,12 @@ ${domainRule}
             <div class="page-header" style="margin-bottom:12px;">
               <div style="display:flex;align-items:center;gap:7px;">
                 <h1 class="page-title">兴趣点火</h1>
-                <span id="ign-sync-dot" class="sync-dot ${dotClass}" title="同步状态"></span>
               </div>
             </div>
             <div id="ign-picker-slot"></div>
             <div id="ign-card-slot"></div>
             <div id="ign-quote-slot"></div>
           `;
-        } else {
-          const syncDotEl = container.querySelector('#ign-sync-dot');
-          if (syncDotEl) syncDotEl.className = `sync-dot ${dotClass}`;
         }
 
         const pickerSlot = container.querySelector('#ign-picker-slot');
@@ -9148,14 +9279,6 @@ ${domainRule}
           pct = 100;
         }
 
-        const pending = state.syncQueue.length;
-        const dotClass = state.syncStatus === 'syncing' ? 'syncing' : (state.syncStatus === 'error' || pending > 0) ? 'error' : '';
-        const dotTxt = state.syncStatus === 'syncing'
-          ? (pending > 0 ? `同步中 (${pending})` : '同步中')
-          : (state.syncStatus === 'error' || pending > 0)
-            ? (pending > 0 ? `待同步 (${pending})` : '待重试')
-            : '云端已同步';
-
         const canUndo = state.review.undoStack.length > 0;
 
         return `
@@ -9173,10 +9296,6 @@ ${domainRule}
                   ${ICONS.undo}<span>撤回</span>
                 </button>
               ` : ''}
-              <button type="button" class="sync-dot-wrap" id="btn-sync-pill" title="点击立即同步">
-                <span id="sync-dot" class="sync-dot ${dotClass}"></span>
-                <span id="sync-dot-text">${dotTxt}</span>
-              </button>
             </div>
           </div>
           <div class="progress-track">
@@ -9194,27 +9313,6 @@ ${domainRule}
 
         const undoBtn = document.getElementById('btn-undo-review');
         if (undoBtn) undoBtn.onclick = onUndoLastReview;
-
-        const syncPill = document.getElementById('btn-sync-pill');
-        if (syncPill) {
-          syncPill.onclick = async () => {
-            if (state.syncQueue.length > 0) {
-              await flushSyncQueue();
-              showToast(state.syncQueue.length === 0 ? '所有离线变更已同步到云端' : '网络尚未恢复，稍后自动重试');
-            } else {
-              try {
-                await fetchAllUserData();
-                if (state.review.phase === 'front' && state.review.index >= state.review.queue.length) {
-                  buildTodayQueue();
-                  renderReviewTab();
-                }
-                showToast('已与云端同步最新数据');
-              } catch (err) {
-                showToast(err.message || '同步失败');
-              }
-            }
-          };
-        }
       }
 
       function renderReviewTab() {
@@ -11104,10 +11202,19 @@ ${domainRule}
         let cursorX = 64;
 
         function placeSubtree(node, depth) {
-          const kids = (childrenMap.get(node.id) || []).slice().sort((a, b) =>
-            (Number(a.pos_x) || 0) - (Number(b.pos_x) || 0) ||
-            new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
-          );
+          const customOrder = state.prefs.ignition_cache?.forest_child_order?.[node.id];
+          const rankMap = Array.isArray(customOrder) && customOrder.length
+            ? new Map(customOrder.map((id, i) => [id, i]))
+            : null;
+          const kids = (childrenMap.get(node.id) || []).slice().sort((a, b) => {
+            if (rankMap) {
+              const ra = rankMap.has(a.id) ? rankMap.get(a.id) : Number.MAX_SAFE_INTEGER;
+              const rb = rankMap.has(b.id) ? rankMap.get(b.id) : Number.MAX_SAFE_INTEGER;
+              if (ra !== rb) return ra - rb;
+            }
+            return (Number(a.pos_x) || 0) - (Number(b.pos_x) || 0) ||
+              new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+          });
           const y = 120 + depth * Y_GAP;
           let x;
           if (kids.length === 0) {
@@ -13037,13 +13144,116 @@ ${domainRule}
         };
       }
 
+      // --- Custom Sibling Ordering & Edit-Mode Vertical Drag-to-Reorder Helpers ---
+      const DRAG_GRIP_ICON = `<span class="drag-grip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg></span>`;
+
+      function getForestChildOrderMap() {
+        const raw = state.prefs.ignition_cache?.forest_child_order;
+        return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+      }
+
+      function sortChildrenWithCustomOrder(parentId, items) {
+        const order = getForestChildOrderMap()[parentId];
+        const rank = Array.isArray(order) && order.length
+          ? new Map(order.map((id, i) => [id, i]))
+          : null;
+        return items.slice().sort((a, b) => {
+          if (rank) {
+            const ra = rank.has(a.id) ? rank.get(a.id) : Number.MAX_SAFE_INTEGER;
+            const rb = rank.has(b.id) ? rank.get(b.id) : Number.MAX_SAFE_INTEGER;
+            if (ra !== rb) return ra - rb;
+          }
+          return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        });
+      }
+
+      function getSortedChildrenForNode(parentId) {
+        const raw = state.forestNodes.filter(n => n.parent_id === parentId && !n.is_archived);
+        return sortChildrenWithCustomOrder(parentId, raw);
+      }
+
+      function saveChildrenOrderForNode(parentId, orderedIds) {
+        if (!parentId) return false;
+        const cleanIds = Array.from(new Set((orderedIds || []).filter(Boolean)));
+        const prevMap = getForestChildOrderMap();
+        const prevOrder = Array.isArray(prevMap[parentId]) ? prevMap[parentId] : [];
+        if (prevOrder.length === cleanIds.length && prevOrder.every((id, idx) => id === cleanIds[idx])) {
+          return false;
+        }
+        state.prefs.ignition_cache = {
+          ...(state.prefs.ignition_cache || {}),
+          forest_child_order: { ...prevMap, [parentId]: cleanIds }
+        };
+        persistUserCache();
+        enqueueSyncOp({ type: 'save_prefs' });
+        return true;
+      }
+
+      function wireVerticalDragReorder(listEl) {
+        if (!listEl) return;
+        let draggingEl = null;
+        let activePointerId = null;
+
+        const finishDrag = (e) => {
+          if (!draggingEl) return;
+          if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+          draggingEl.classList.remove('is-dragging');
+          if (activePointerId !== null && listEl.hasPointerCapture?.(activePointerId)) {
+            try { listEl.releasePointerCapture(activePointerId); } catch {}
+          }
+          draggingEl = null;
+          activePointerId = null;
+        };
+
+        listEl.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const row = e.target.closest('[data-reorder-id]');
+          if (!row || !listEl.contains(row)) return;
+          if (listEl.querySelectorAll('[data-reorder-id]').length < 2) return;
+          e.preventDefault();
+          draggingEl = row;
+          activePointerId = e.pointerId;
+          row.classList.add('is-dragging');
+          try { listEl.setPointerCapture(e.pointerId); } catch {}
+        });
+
+        listEl.addEventListener('pointermove', (e) => {
+          if (!draggingEl) return;
+          if (activePointerId !== null && e.pointerId !== activePointerId) return;
+          e.preventDefault();
+          const siblings = Array.from(listEl.children).filter(el => el !== draggingEl && el.hasAttribute('data-reorder-id'));
+          const y = e.clientY;
+          let inserted = false;
+          for (const sib of siblings) {
+            const rect = sib.getBoundingClientRect();
+            if (y < rect.top + rect.height / 2) {
+              if (draggingEl.nextElementSibling !== sib) {
+                listEl.insertBefore(draggingEl, sib);
+              }
+              inserted = true;
+              break;
+            }
+          }
+          if (!inserted && siblings.length > 0) {
+            const lastSib = siblings[siblings.length - 1];
+            if (lastSib.nextElementSibling !== draggingEl) {
+              listEl.appendChild(draggingEl);
+            }
+          }
+        });
+
+        listEl.addEventListener('pointerup', finishDrag);
+        listEl.addEventListener('pointercancel', finishDrag);
+        listEl.addEventListener('lostpointercapture', finishDrag);
+      }
+
       // --- 3.0 Drawer 1: Observation Insight Node Drawer (In-Place Edit + 2-Line Hierarchy + Collapsed Detail) ---
       function openObservationNodeDrawer(nodeRef, editMode = false) {
         const node = state.forestNodes.find(n => n.id === nodeRef.id) || nodeRef;
         if (!node) return;
         const parentNode = node.parent_id ? state.forestNodes.find(n => n.id === node.parent_id) : null;
         const rootNode = node.parent_id ? getRootProblemForNode(node.id) : null;
-        const children = state.forestNodes.filter(n => n.parent_id === node.id && !n.is_archived);
+        const children = getSortedChildrenForNode(node.id);
         const childProblems = children.filter(ch => ch.node_kind !== 'observation');
         const childObservations = children.filter(ch => ch.node_kind === 'observation');
         const history = Array.isArray(node.analysis_history) ? node.analysis_history : [];
@@ -13131,9 +13341,17 @@ ${domainRule}
 
             ${children.length ? `
               <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">子问题 (${children.length})</div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                  ${children.map(ch => `
+                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">子问题 (${children.length})${editMode && children.length > 1 ? ' · 拖动调序' : ''}</div>
+                <div id="obs-sub-problems-list" style="display:flex;flex-direction:column;gap:6px;">
+                  ${children.map(ch => editMode ? `
+                    <div class="node-sub-row${children.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(ch.id)}">
+                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        ${children.length > 1 ? DRAG_GRIP_ICON : ''}
+                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
+                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
+                      </span>
+                    </div>
+                  ` : `
                     <button type="button" class="node-sub-row" data-obs-open-child="${esc(ch.id)}">
                       <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
                         <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
@@ -13151,7 +13369,10 @@ ${domainRule}
         const closeBtn = document.getElementById('m-close');
         if (closeBtn) closeBtn.onclick = closeCurrentModal;
         wireNodeHierarchyJumps(parentNode, rootNode, 'obs');
-        if (editMode) setTimeout(() => document.getElementById('obs-ed-title')?.focus(), 40);
+        if (editMode) {
+          wireVerticalDragReorder(document.getElementById('obs-sub-problems-list'));
+          setTimeout(() => document.getElementById('obs-ed-title')?.focus(), 40);
+        }
         document.getElementById('obs-add-child').onclick = () => {
           pushModalReturn(() => {
             const cur = state.forestNodes.find(x => x.id === node.id);
@@ -13167,6 +13388,15 @@ ${domainRule}
             const nt = (document.getElementById('obs-ed-title')?.value || '').trim();
             const nd = (document.getElementById('obs-ed-detail')?.value || '').trim();
             if (!nt) { showToast('核心认识不能为空'); return; }
+            const initialChildIds = children.map(x => x.id);
+            const reorderedChildIds = Array.from(document.querySelectorAll('#obs-sub-problems-list [data-reorder-id]'))
+              .map(el => el.getAttribute('data-reorder-id'))
+              .filter(Boolean);
+            const childOrderChanged = reorderedChildIds.length === initialChildIds.length
+              && reorderedChildIds.some((id, idx) => id !== initialChildIds[idx]);
+            if (childOrderChanged) {
+              saveChildrenOrderForNode(node.id, reorderedChildIds);
+            }
             const updated = updateForestNodeOptimistic(node.id, { short_title: nt.slice(0, 60), raw_problem: nd || nt });
             renderForestTab();
             openObservationNodeDrawer(updated || node, false);
@@ -13773,7 +14003,7 @@ ${domainRule}
           trackActivity('forest', 'node_open', node.id, { tree_label: node.tree_label, status: node.status });
         }
 
-        const children = state.forestNodes.filter(n => n.parent_id === node.id && !n.is_archived);
+        const children = getSortedChildrenForNode(node.id);
         const childProblems = children.filter(ch => ch.node_kind !== 'observation');
         const childObservations = children.filter(ch => ch.node_kind === 'observation');
         const parentNode = node.parent_id ? state.forestNodes.find(n => n.id === node.parent_id) : null;
@@ -14096,16 +14326,25 @@ ${domainRule}
             ${aiSplitPreviewHtml}
             ${aiStepPreviewHtml}
 
-            ${childProblems.length ? `
-              <div id="nd-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:7px;">子问题 (${childProblems.length})</div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                  ${childProblems.map(ch => `
-                    <button type="button" class="node-sub-row" data-open-child="${esc(ch.id)}">
+            ${childObservations.length ? `
+              <div id="nd-sub-obs-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
+                <div style="font-size:12px;font-weight:500;color:#9A6421;margin-bottom:7px;">观察认识 (${childObservations.length})${editMetaMode && childObservations.length > 1 ? ' · 拖动调序' : ''}</div>
+                <div id="nd-sub-obs-list" style="display:flex;flex-direction:column;gap:6px;">
+                  ${childObservations.map(ob => editMetaMode ? `
+                    <div class="node-sub-row is-obs${childObservations.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(ob.id)}">
                       <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
-                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
-                        ${ch.problem_mode === 'clear' ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--sage-soft);color:var(--sage);flex-shrink:0;">执行卡</span>` : ''}
+                        ${childObservations.length > 1 ? DRAG_GRIP_ICON : ''}
+                        <span style="color:#9A6421;flex-shrink:0;">◎</span>
+                        <span style="min-width:0;word-break:break-word;${ob.is_refuted ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(ob.short_title)}</span>
+                        ${ob.is_refuted ? `<span style="font-size:10px;color:var(--ink-muted);flex-shrink:0;">已推翻</span>` : ''}
+                      </span>
+                    </div>
+                  ` : `
+                    <button type="button" class="node-sub-row is-obs" data-open-child="${esc(ob.id)}">
+                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        <span style="color:#9A6421;flex-shrink:0;">◎</span>
+                        <span style="min-width:0;word-break:break-word;${ob.is_refuted ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(ob.short_title)}</span>
+                        ${ob.is_refuted ? `<span style="font-size:10px;color:var(--ink-muted);flex-shrink:0;">已推翻</span>` : ''}
                       </span>
                       <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                     </button>
@@ -14114,16 +14353,25 @@ ${domainRule}
               </div>
             ` : ''}
 
-            ${childObservations.length ? `
-              <div id="nd-sub-obs-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;font-weight:500;color:#9A6421;margin-bottom:7px;">观察认识 (${childObservations.length})</div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                  ${childObservations.map(ob => `
-                    <button type="button" class="node-sub-row is-obs" data-open-child="${esc(ob.id)}">
+            ${childProblems.length ? `
+              <div id="nd-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
+                <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:7px;">子问题 (${childProblems.length})${editMetaMode && childProblems.length > 1 ? ' · 拖动调序' : ''}</div>
+                <div id="nd-sub-problems-list" style="display:flex;flex-direction:column;gap:6px;">
+                  ${childProblems.map(ch => editMetaMode ? `
+                    <div class="node-sub-row${childProblems.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(ch.id)}">
                       <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                        <span style="color:#9A6421;flex-shrink:0;">◎</span>
-                        <span style="min-width:0;word-break:break-word;${ob.is_refuted ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(ob.short_title)}</span>
-                        ${ob.is_refuted ? `<span style="font-size:10px;color:var(--ink-muted);flex-shrink:0;">已推翻</span>` : ''}
+                        ${childProblems.length > 1 ? DRAG_GRIP_ICON : ''}
+                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
+                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
+                        ${ch.problem_mode === 'clear' ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--sage-soft);color:var(--sage);flex-shrink:0;">执行卡</span>` : ''}
+                      </span>
+                    </div>
+                  ` : `
+                    <button type="button" class="node-sub-row" data-open-child="${esc(ch.id)}">
+                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
+                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
+                        ${ch.problem_mode === 'clear' ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--sage-soft);color:var(--sage);flex-shrink:0;">执行卡</span>` : ''}
                       </span>
                       <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
                     </button>
@@ -14176,6 +14424,8 @@ ${domainRule}
         if (ndCloseBtn) ndCloseBtn.onclick = closeCurrentModal;
         wireNodeHierarchyJumps(parentNode, rootNode, 'nd');
         if (editMetaMode) {
+          wireVerticalDragReorder(document.getElementById('nd-sub-obs-list'));
+          wireVerticalDragReorder(document.getElementById('nd-sub-problems-list'));
           setTimeout(() => {
             const tEl = document.getElementById('nd-meta-title');
             if (tEl) { tEl.focus(); tEl.select(); }
@@ -14590,6 +14840,20 @@ ${domainRule}
             if (!node.is_meta && wouldCreateForestCycle(node.id, newParent, nodeMap)) {
               showToast('不能选择自己的子问题作为父问题');
               return;
+            }
+
+            const initialOrderIds = [...childObservations.map(x => x.id), ...childProblems.map(x => x.id)];
+            const reorderedObsIds = Array.from(document.querySelectorAll('#nd-sub-obs-list [data-reorder-id]'))
+              .map(el => el.getAttribute('data-reorder-id'))
+              .filter(Boolean);
+            const reorderedProbIds = Array.from(document.querySelectorAll('#nd-sub-problems-list [data-reorder-id]'))
+              .map(el => el.getAttribute('data-reorder-id'))
+              .filter(Boolean);
+            const finalOrderIds = [...reorderedObsIds, ...reorderedProbIds];
+            const orderChanged = finalOrderIds.length === initialOrderIds.length
+              && finalOrderIds.some((id, idx) => id !== initialOrderIds[idx]);
+            if (orderChanged) {
+              saveChildrenOrderForNode(node.id, finalOrderIds);
             }
 
             const patch = {
