@@ -13404,13 +13404,14 @@ ${domainRule}
         const childProblems = children.filter(ch => ch.node_kind !== 'observation');
         const childObservations = children.filter(ch => ch.node_kind === 'observation');
         const history = Array.isArray(node.analysis_history) ? node.analysis_history : [];
+        let curRefuted = Boolean(node.is_refuted);
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
               <div style="min-width:0;flex:1;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
-                  <span class="meta-tag-chip amber">◎ 观察认识${node.is_refuted ? ' · 已推翻留档' : ' · 有效共识'}</span>
+                  <span class="meta-tag-chip amber" id="obs-refute-chip">◎ 观察认识${curRefuted ? ' · 已推翻留档' : ' · 有效共识'}</span>
                 </div>
                 ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'obs')}
                 ${editMode ? `
@@ -13569,10 +13570,18 @@ ${domainRule}
         };
 
         document.getElementById('obs-toggle-refute').onclick = () => {
-          const nextRefuted = !node.is_refuted;
+          const nextRefuted = !curRefuted;
+          curRefuted = nextRefuted;
           const updated = updateForestNodeOptimistic(node.id, { is_refuted: nextRefuted });
           renderForestTab();
-          openObservationNodeDrawer(updated || node, false);
+          if (editMode) {
+            const chip = document.getElementById('obs-refute-chip');
+            if (chip) chip.textContent = `◎ 观察认识${nextRefuted ? ' · 已推翻留档' : ' · 有效共识'}`;
+            const toggleBtn = document.getElementById('obs-toggle-refute');
+            if (toggleBtn) toggleBtn.textContent = nextRefuted ? '恢复为有效共识' : '标为已推翻留档';
+          } else {
+            openObservationNodeDrawer(updated || node, false);
+          }
           showToast(nextRefuted ? '已标为推翻留档，不再喂给 AI 作为前提' : '已恢复为本树有效前置共识');
         };
 
@@ -13626,6 +13635,8 @@ ${domainRule}
         const allStepsDone = spec.steps.length > 0 && spec.steps.every(s => s.done);
         const showDonePrompt = Boolean(opts.justCompleted) || normSt === 'done';
         const editMode = Boolean(opts.editMode);
+        const draftTitle = (editMode && typeof opts.draftTitle === 'string') ? opts.draftTitle : node.short_title;
+        const draftRaw = (editMode && typeof opts.draftRaw === 'string') ? opts.draftRaw : (node.raw_problem || '');
         const hasDetailPreview = Boolean(node.raw_problem && node.raw_problem !== node.short_title);
 
         openModal(`
@@ -13638,7 +13649,7 @@ ${domainRule}
                 </div>
                 ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'clr')}
                 ${editMode ? `
-                  <input id="clr-edit-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
+                  <input id="clr-edit-title" class="inline-edit-title" value="${esc(draftTitle)}" placeholder="输入问题标题" />
                 ` : `
                   <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;">${esc(node.short_title)}</h3>
                 `}
@@ -13678,7 +13689,7 @@ ${domainRule}
             ${editMode ? `
               <div class="card-soft anim-up" style="padding:10px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:6px;">
                 <label class="field-label" for="clr-edit-raw" style="margin:0;">问题描述</label>
-                <textarea id="clr-edit-raw" class="textarea textarea-autogrow" rows="1" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
+                <textarea id="clr-edit-raw" class="textarea textarea-autogrow" rows="1" placeholder="输入问题描述">${esc(draftRaw)}</textarea>
               </div>
             ` : `
               <details class="card-soft desc-details-box" id="clr-detail-desc-details" style="padding:9px 12px;">
@@ -13828,18 +13839,29 @@ ${domainRule}
         const clrCloseBtn = document.getElementById('m-close');
         if (clrCloseBtn) clrCloseBtn.onclick = closeCurrentModal;
         wireNodeHierarchyJumps(parentNode, rootNode, 'clr');
-        if (editMode) setTimeout(() => {
+        if (editMode && !opts._preserveDraft) setTimeout(() => {
           const tEl = document.getElementById('clr-edit-title');
           if (tEl) { tEl.focus(); tEl.select(); }
         }, 40);
 
+        const captureClrEditOpts = (extra = {}) => {
+          if (!editMode) return { ...extra };
+          return {
+            ...extra,
+            editMode: true,
+            _preserveDraft: true,
+            draftTitle: document.getElementById('clr-edit-title')?.value ?? draftTitle,
+            draftRaw: document.getElementById('clr-edit-raw')?.value ?? draftRaw
+          };
+        };
+
         const clrToggleEditBtn = document.getElementById('clr-toggle-edit');
         if (clrToggleEditBtn) {
-          clrToggleEditBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: true });
+          clrToggleEditBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: true, _preserveDraft: false, draftTitle: undefined, draftRaw: undefined });
         }
         const clrEditCancelBtn = document.getElementById('clr-edit-cancel');
         if (clrEditCancelBtn) {
-          clrEditCancelBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: false });
+          clrEditCancelBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: false, _preserveDraft: false, draftTitle: undefined, draftRaw: undefined });
         }
         const clrEditSaveBtn = document.getElementById('clr-edit-save');
         if (clrEditSaveBtn) {
@@ -13853,7 +13875,7 @@ ${domainRule}
               last_touched_at: new Date().toISOString()
             });
             renderForestTab();
-            openClearExecutionCardDrawer(updated || node, { ...opts, editMode: false });
+            openClearExecutionCardDrawer(updated || node, { ...opts, editMode: false, _preserveDraft: false, draftTitle: undefined, draftRaw: undefined });
             showToast('已保存');
           };
         }
@@ -13902,16 +13924,17 @@ ${domainRule}
             const updated = updateForestNodeOptimistic(node.id, { status: 'done', last_touched_at: new Date().toISOString() });
             trackActivity('forest', 'clear_done', node.id, { parent_id: node.parent_id });
             renderForestTab();
-            openClearExecutionCardDrawer(updated || node, { justCompleted: true });
+            openClearExecutionCardDrawer(updated || node, captureClrEditOpts({ justCompleted: true }));
             showToast('太棒了，已标记完成！');
           };
         }
 
         // Push return callback so closing Desire Editor returns straight back to this Clear Card!
         document.getElementById('clr-edit-desire').onclick = () => {
+          const savedEditOpts = captureClrEditOpts();
           pushModalReturn(() => {
             const cur = state.forestNodes.find(x => x.id === node.id);
-            if (cur) openClearExecutionCardDrawer(cur);
+            if (cur) openClearExecutionCardDrawer(cur, savedEditOpts);
           });
           openDesireEditorModal(node);
         };
@@ -13922,7 +13945,7 @@ ${domainRule}
             const updated = updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
             if (nextSt === 'done') trackActivity('forest', 'clear_done', node.id, { parent_id: node.parent_id });
             renderForestTab();
-            openClearExecutionCardDrawer(updated || node, { justCompleted: nextSt === 'done' });
+            openClearExecutionCardDrawer(updated || node, captureClrEditOpts({ justCompleted: nextSt === 'done' }));
           };
         });
 
@@ -13941,7 +13964,7 @@ ${domainRule}
               last_touched_at: new Date().toISOString()
             });
             renderForestTab();
-            openClearExecutionCardDrawer(updated || node);
+            openClearExecutionCardDrawer(updated || node, captureClrEditOpts());
           };
         });
 
@@ -14243,7 +14266,7 @@ ${domainRule}
         const rootNode = isRootProblem ? node : getRootProblemForNode(node.id);
         const rootDesires = isRootProblem ? getDesireAnchorsForRoot(node) : [];
         const linkedCards = getLinkedCardsForForestNode(node);
-        const normSt = normalizeForestStatus(node.status);
+        let normSt = normalizeForestStatus(node.status);
         const editMetaMode = Boolean(drawerState.editMetaMode);
         const moreMenuOpen = Boolean(drawerState.moreMenuOpen);
         const showAllHistory = Boolean(drawerState.showAllHistory);
@@ -14736,11 +14759,22 @@ ${domainRule}
               const nextSt = btn.getAttribute('data-nd-status');
               setStatusMenuOpen(false);
               if (nextSt === normSt) return;
-              const updated = updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
-              trackActivity('forest', 'node_status_change', node.id, { from: normSt, to: nextSt });
+              const prevSt = normSt;
+              normSt = nextSt;
+              updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
+              // Update status pill & dropdown active item IN PLACE so any unsaved local edits (title, description, drag order, etc.) are NEVER lost!
+              const dotEl = document.getElementById('nd-status-dot');
+              if (dotEl) dotEl.className = `status-dot ${nextSt}`;
+              const lblEl = document.getElementById('nd-status-label');
+              if (lblEl) lblEl.textContent = FOREST_STATUS_META[nextSt]?.label || '未进行';
+              statusMenu.querySelectorAll('[data-nd-status]').forEach(item => {
+                const isSel = item.getAttribute('data-nd-status') === nextSt;
+                item.classList.toggle('active', isSel);
+                item.setAttribute('aria-selected', isSel ? 'true' : 'false');
+              });
+              trackActivity('forest', 'node_status_change', node.id, { from: prevSt, to: nextSt });
               scheduleIgnitionPreheat();
               renderForestTab();
-              openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
               showToast(`状态已更新为「${FOREST_STATUS_META[nextSt].label}」`);
             };
           });
