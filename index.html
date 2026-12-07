@@ -1335,6 +1335,7 @@
       background: #FAF6EE;
     }
 
+    html.dark .forest-node-card.is-observation,
     [data-theme="dark"] .forest-node-card.is-observation {
       border-color: #6B5C48;
       background: #23201A;
@@ -5049,6 +5050,9 @@
         const problemMode = nodeKind === 'observation'
           ? 'fuzzy'
           : (fields.problem_mode === 'clear' ? 'clear' : 'fuzzy');
+        const fallbackPos = (!Number.isFinite(fields.pos_x) || !Number.isFinite(fields.pos_y))
+          ? computeNextNodePos(fields.tree_label, fields.parent_id, nodeKind)
+          : null;
         const node = normalizeForestNodeV3({
           id: makeUuid(),
           user_id: currentUserId(),
@@ -5070,8 +5074,8 @@
           is_refuted: Boolean(fields.is_refuted),
           clear_spec: normalizeClearSpec(fields.clear_spec),
           ai_schedule: normalizeAiSchedule(fields.ai_schedule),
-          pos_x: Number.isFinite(fields.pos_x) ? fields.pos_x : computeNextNodePos(fields.tree_label, fields.parent_id).x,
-          pos_y: Number.isFinite(fields.pos_y) ? fields.pos_y : computeNextNodePos(fields.tree_label, fields.parent_id).y,
+          pos_x: Number.isFinite(fields.pos_x) ? fields.pos_x : fallbackPos.x,
+          pos_y: Number.isFinite(fields.pos_y) ? fields.pos_y : fallbackPos.y,
           last_touched_at: nowIso,
           created_at: nowIso,
           updated_at: nowIso
@@ -5082,22 +5086,29 @@
         return node;
       }
 
-      function computeNextNodePos(treeLabel, parentId) {
+      function computeNextNodePos(treeLabel, parentId, nodeKind = 'problem') {
         if (parentId) {
           const parent = state.forestNodes.find(n => n.id === parentId);
           if (parent) {
-            const siblings = state.forestNodes.filter(n => n.parent_id === parentId);
+            if (nodeKind === 'observation') {
+              const obsSibs = state.forestNodes.filter(n => n.parent_id === parentId && n.node_kind === 'observation' && !n.is_archived);
+              return {
+                x: Math.round((Number(parent.pos_x) || 120) + 196 + 56),
+                y: Math.round((Number(parent.pos_y) || 120) + obsSibs.length * 102)
+              };
+            }
+            const probSibs = state.forestNodes.filter(n => n.parent_id === parentId && n.node_kind !== 'observation' && !n.is_archived);
             return {
-              x: Math.round((Number(parent.pos_x) || 120) + (siblings.length - 0.5) * 240),
-              y: Math.round((Number(parent.pos_y) || 64) + 166)
+              x: Math.round((Number(parent.pos_x) || 120) + (probSibs.length - 0.5) * 240),
+              y: Math.round((Number(parent.pos_y) || 120) + 140)
             };
           }
         }
         if (state.forestNodes.length > 0) {
           const maxX = Math.max(...state.forestNodes.map(n => Number(n.pos_x) || 60));
-          return { x: Math.round(maxX + 260), y: 64 };
+          return { x: Math.round(maxX + 260), y: 120 };
         }
-        return { x: 80, y: 64 };
+        return { x: 80, y: 120 };
       }
 
       function updateForestNodeOptimistic(nodeId, patch) {
@@ -11177,6 +11188,37 @@ ${domainRule}
         return Array.from(map.values());
       }
 
+      function estimateForestCardHeight(n) {
+        if (!n) return 60;
+        const title = String(n._effShortTitle || n.short_title || '');
+        let visualChars = 0;
+        for (let i = 0; i < title.length; i++) {
+          visualChars += title.charCodeAt(i) > 127 ? 1 : 0.56;
+        }
+        const lines = Math.max(1, Math.ceil(visualChars / 10.5));
+        const hasTags = Boolean(
+          n.node_kind === 'observation' ||
+          n.problem_mode === 'clear' ||
+          n.is_frozen ||
+          n._reorgNote
+        );
+        return 29 + lines * 19 + (hasTags ? 19 : 0);
+      }
+
+      function markForestLayoutV2(rootId, syncRemote = false) {
+        if (!rootId) return;
+        const prev = (state.prefs.ignition_cache && typeof state.prefs.ignition_cache.forest_layout_v2_roots === 'object')
+          ? state.prefs.ignition_cache.forest_layout_v2_roots
+          : {};
+        if (prev[rootId]) return;
+        state.prefs.ignition_cache = {
+          ...(state.prefs.ignition_cache || {}),
+          forest_layout_v2_roots: { ...prev, [rootId]: true }
+        };
+        persistUserCache();
+        if (syncRemote) enqueueSyncOp({ type: 'save_prefs' });
+      }
+
       function autoLayoutForestNodes(nodesSubset, persist = true) {
         if (!nodesSubset.length) return;
         const byId = new Map(nodesSubset.map(n => [n.id, n]));
@@ -11197,45 +11239,116 @@ ${domainRule}
           return String(a.tree_label).localeCompare(String(b.tree_label), 'zh-CN');
         });
 
-        const X_GAP = 240;
-        const Y_GAP = 166;
-        let cursorX = 64;
+        const NODE_W = 196;
+        const OBS_X_GAP = 56;
+        const OBS_Y_GAP = 18;
+        const PROB_X_GAP = 44;
+        const PROB_Y_GAP = 72;
+        const OBS_TO_PROB_Y_GAP = 44;
 
-        function placeSubtree(node, depth) {
-          const customOrder = state.prefs.ignition_cache?.forest_child_order?.[node.id];
+        const sortByCustomOrder = (parentId, list) => {
+          const customOrder = state.prefs.ignition_cache?.forest_child_order?.[parentId];
           const rankMap = Array.isArray(customOrder) && customOrder.length
             ? new Map(customOrder.map((id, i) => [id, i]))
             : null;
-          const kids = (childrenMap.get(node.id) || []).slice().sort((a, b) => {
+          return list.slice().sort((a, b) => {
             if (rankMap) {
               const ra = rankMap.has(a.id) ? rankMap.get(a.id) : Number.MAX_SAFE_INTEGER;
               const rb = rankMap.has(b.id) ? rankMap.get(b.id) : Number.MAX_SAFE_INTEGER;
               if (ra !== rb) return ra - rb;
             }
-            return (Number(a.pos_x) || 0) - (Number(b.pos_x) || 0) ||
-              new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+            return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
           });
-          const y = 120 + depth * Y_GAP;
-          let x;
-          if (kids.length === 0) {
-            x = cursorX;
-            cursorX += X_GAP;
-          } else {
-            const xs = kids.map(k => placeSubtree(k, depth + 1));
-            x = Math.round((xs[0] + xs[xs.length - 1]) / 2);
+        };
+
+        // Pass 1: Measure each subtree's bounding box (observations stacked vertically on RIGHT; sub-problems arranged horizontally BELOW)
+        function measureSubtree(node) {
+          const allKids = sortByCustomOrder(node.id, childrenMap.get(node.id) || []);
+          const obsKids = allKids.filter(k => k.node_kind === 'observation');
+          const probKids = allKids.filter(k => k.node_kind !== 'observation');
+          const selfH = estimateForestCardHeight(node);
+
+          // 1a. Right-side observations stacked vertically
+          const obsLayouts = obsKids.map(ob => measureSubtree(ob));
+          let obsStackW = 0;
+          let obsStackH = 0;
+          obsLayouts.forEach((ol, idx) => {
+            ol.relY = obsStackH;
+            obsStackW = Math.max(obsStackW, ol.boxW);
+            obsStackH += ol.boxH + (idx < obsLayouts.length - 1 ? OBS_Y_GAP : 0);
+          });
+          const headTotalW = NODE_W + (obsLayouts.length ? OBS_X_GAP + obsStackW : 0);
+          const headTotalH = Math.max(selfH, obsStackH);
+
+          // 1b. Bottom sub-problems arranged horizontally
+          const probLayouts = probKids.map(ch => measureSubtree(ch));
+          let probRowTotalW = 0;
+          let maxProbChildH = 0;
+          probLayouts.forEach((pl, idx) => {
+            pl.relX = probRowTotalW;
+            probRowTotalW += pl.boxW + (idx < probLayouts.length - 1 ? PROB_X_GAP : 0);
+            maxProbChildH = Math.max(maxProbChildH, pl.boxH);
+          });
+
+          // 1c. Horizontal alignment of parent above its sub-problems row
+          let anchorX = 0;
+          let shiftX = 0;
+          if (probLayouts.length > 0) {
+            const firstCenter = probLayouts[0].relX + probLayouts[0].anchorX + NODE_W / 2;
+            const lastItem = probLayouts[probLayouts.length - 1];
+            const lastCenter = lastItem.relX + lastItem.anchorX + NODE_W / 2;
+            const desiredAnchorX = Math.round((firstCenter + lastCenter) / 2 - NODE_W / 2);
+            if (desiredAnchorX < 0) {
+              shiftX = -desiredAnchorX;
+              anchorX = 0;
+            } else {
+              anchorX = desiredAnchorX;
+            }
+            probLayouts.forEach(pl => { pl.relX += shiftX; });
           }
-          if (persist) {
-            updateForestNodeOptimistic(node.id, { pos_x: x, pos_y: y });
-          } else {
-            node.pos_x = x;
-            node.pos_y = y;
-          }
-          return x;
+
+          const obsStartX = anchorX + NODE_W + OBS_X_GAP;
+          obsLayouts.forEach(ol => { ol.relX = obsStartX; });
+
+          // 1d. Vertical clearance so horizontal sub-problems NEVER collide with right-side vertical observations
+          const probRowMaxX = shiftX + probRowTotalW;
+          const overlapsObsColumn = obsLayouts.length > 0 && probLayouts.length > 0 && (probRowMaxX > obsStartX - 20);
+          const probRowY = overlapsObsColumn
+            ? Math.max(selfH + PROB_Y_GAP, obsStackH + OBS_TO_PROB_Y_GAP)
+            : (selfH + PROB_Y_GAP);
+          probLayouts.forEach(pl => { pl.relY = probRowY; });
+
+          const boxW = Math.max(anchorX + headTotalW, probRowMaxX);
+          const boxH = probLayouts.length > 0
+            ? Math.max(headTotalH, probRowY + maxProbChildH)
+            : headTotalH;
+
+          return { node, anchorX, boxW, boxH, obsLayouts, probLayouts, relX: 0, relY: 0 };
         }
 
+        // Pass 2: Commit absolute canvas coordinates
+        function applyPlacement(layout, originX, originY) {
+          const x = Math.round(originX + layout.anchorX);
+          const y = Math.round(originY);
+          if (persist) {
+            if (Math.round(Number(layout.node.pos_x)) !== x || Math.round(Number(layout.node.pos_y)) !== y) {
+              updateForestNodeOptimistic(layout.node.id, { pos_x: x, pos_y: y });
+            }
+          } else {
+            layout.node.pos_x = x;
+            layout.node.pos_y = y;
+          }
+          layout.obsLayouts.forEach(ol => applyPlacement(ol, originX + ol.relX, originY + ol.relY));
+          layout.probLayouts.forEach(pl => applyPlacement(pl, originX + pl.relX, originY + pl.relY));
+        }
+
+        let cursorX = 64;
         roots.forEach((root, idx) => {
-          if (idx > 0) cursorX += 46;
-          placeSubtree(root, 0);
+          if (idx > 0) cursorX += 64;
+          const layout = measureSubtree(root);
+          applyPlacement(layout, cursorX, 120);
+          cursorX += layout.boxW;
+          if (persist) markForestLayoutV2(root.id, false);
         });
       }
 
@@ -11279,7 +11392,7 @@ ${domainRule}
         const minX = Math.min(...xs) - crownPadX;
         const maxX = Math.max(...xs) + NODE_W + crownPadX;
         const minY = Math.min(...ys) - CROWN_EXTRA_H;
-        const maxY = Math.max(...ys) + NODE_H;
+        const maxY = Math.max(...visibleNodes.map(n => (Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 120) + estimateForestCardHeight(n)));
         const contentW = Math.max(NODE_W + crownPadX * 2, maxX - minX);
         const contentH = Math.max(NODE_H + CROWN_EXTRA_H, maxY - minY);
 
@@ -11334,11 +11447,7 @@ ${domainRule}
       function renderForestSvgEdges(effNodes, crownRootId = null) {
         const nodeMap = new Map(effNodes.map(n => [n.id, n]));
         const NODE_W = 196;
-        const estimateCardHeight = (n) => {
-          const titleLen = String(n._effShortTitle || '').length;
-          const extraLines = n._reorgNote ? 1 : 0;
-          return (titleLen > 12 ? 64 : 44) + extraLines * 15;
-        };
+        const estimateCardHeight = estimateForestCardHeight;
         const parts = [];
 
         // 0. Golden stem + diamond jewel linking the special Desire Crown down to the Root Node
@@ -11373,21 +11482,43 @@ ${domainRule}
           `);
         });
 
-        // 2. Smooth vertical Bezier curves between parent and child
+        // 2. Smooth directional Bezier curves:
+        //    - Observations: horizontal side curve (parent right edge -> observation left edge, dashed warm amber)
+        //    - Sub-problems: vertical tree curve (parent bottom center -> child top center)
         effNodes.forEach(n => {
           if (!n._effParentId) return;
           const p = nodeMap.get(n._effParentId);
           if (!p) return;
-          const x1 = (Number(p.pos_x) || 80) + NODE_W / 2;
-          const y1 = (Number(p.pos_y) || 80) + estimateCardHeight(p);
-          const x2 = (Number(n.pos_x) || 80) + NODE_W / 2;
-          const y2 = (Number(n.pos_y) || 80);
+          const px = Number(p.pos_x) || 80;
+          const py = Number(p.pos_y) || 80;
+          const nx = Number(n.pos_x) || 80;
+          const ny = Number(n.pos_y) || 80;
+          const pH = estimateCardHeight(p);
+          const nH = estimateCardHeight(n);
+
+          if (n.node_kind === 'observation') {
+            const goRight = (nx + NODE_W / 2) >= (px + NODE_W / 2);
+            const x1 = goRight ? px + NODE_W : px;
+            const y1 = Math.round(py + pH / 2);
+            const x2 = goRight ? nx : nx + NODE_W;
+            const y2 = Math.round(ny + nH / 2);
+            const midX = Math.round((x1 + x2) / 2);
+            const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+            const strokeColor = n._reorgEdgeDashed ? 'var(--terra)' : '#C7B299';
+            parts.push(`<path d="${d}" fill="none" stroke="${strokeColor}" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round" />`);
+            return;
+          }
+
+          const x1 = px + NODE_W / 2;
+          const y1 = py + pH;
+          const x2 = nx + NODE_W / 2;
+          const y2 = ny;
           const midY = Math.round((y1 + y2) / 2);
           const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
           if (n._reorgEdgeDashed) {
-            parts.push(`<path d="${d}" fill="none" stroke="var(--terra)" stroke-width="2.2" stroke-dasharray="6 5" />`);
+            parts.push(`<path d="${d}" fill="none" stroke="var(--terra)" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round" />`);
           } else {
-            parts.push(`<path d="${d}" fill="none" stroke="var(--border)" stroke-width="2" />`);
+            parts.push(`<path d="${d}" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="round" />`);
           }
         });
 
@@ -11952,7 +12083,11 @@ ${domainRule}
         const activeRoot = roots.find(r => r.id === state.forest.selectedRootId) || null;
         const visibleNodes = activeRoot ? getForestSubtreeNodes(activeRoot.id) : [];
 
-        if (visibleNodes.some(n => !Number.isFinite(Number(n.pos_x)) || !Number.isFinite(Number(n.pos_y)))) {
+        const hasV2Layout = Boolean(activeRoot && state.prefs.ignition_cache?.forest_layout_v2_roots?.[activeRoot.id]);
+        if (
+          visibleNodes.some(n => !Number.isFinite(Number(n.pos_x)) || !Number.isFinite(Number(n.pos_y))) ||
+          (!hasV2Layout && visibleNodes.length > 1)
+        ) {
           autoLayoutForestNodes(visibleNodes, false);
         }
 
@@ -12492,6 +12627,17 @@ ${domainRule}
             } else {
               const movedNode = effNodes.find(x => x.id === nid);
               if (movedNode) {
+                if (crownRootId && !state.prefs.ignition_cache?.forest_layout_v2_roots?.[crownRootId]) {
+                  effNodes.forEach(en => {
+                    if (en.id !== nid) {
+                      updateForestNodeOptimistic(en.id, {
+                        pos_x: Math.round(Number(en.pos_x) || 80),
+                        pos_y: Math.round(Number(en.pos_y) || 120)
+                      });
+                    }
+                  });
+                  markForestLayoutV2(crownRootId, true);
+                }
                 updateForestNodeOptimistic(nid, {
                   pos_x: Math.round(Number(movedNode.pos_x) || 80),
                   pos_y: Math.round(Number(movedNode.pos_y) || 80)
@@ -12538,6 +12684,7 @@ ${domainRule}
             ? getForestSubtreeNodes(state.forest.selectedRootId)
             : state.forestNodes;
           autoLayoutForestNodes(subset, true);
+          if (state.forest.selectedRootId) markForestLayoutV2(state.forest.selectedRootId, true);
           centerForestViewport(subset, null, Boolean(crownRootId));
           renderForestTab();
           showToast('已重新排布');
@@ -13398,6 +13545,10 @@ ${domainRule}
               saveChildrenOrderForNode(node.id, reorderedChildIds);
             }
             const updated = updateForestNodeOptimistic(node.id, { short_title: nt.slice(0, 60), raw_problem: nd || nt });
+            if (childOrderChanged) {
+              const targetRoot = getRootProblemForNode(node.id) || node;
+              autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
+            }
             renderForestTab();
             openObservationNodeDrawer(updated || node, false);
             showToast('已更新观察认识');
@@ -14769,6 +14920,10 @@ ${domainRule}
               decision: splitEditMode ? 'edited' : 'approved',
               created_children: createdKids
             });
+            if (createdKids > 0) {
+              const targetRoot = getRootProblemForNode(node.id) || node;
+              autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
+            }
             scheduleIgnitionPreheat();
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, splitDraft: null, splitEditMode: false });
@@ -14868,6 +15023,10 @@ ${domainRule}
               patch.refined_problem = refinedEl.value.trim() || null;
             }
             const updated = updateForestNodeOptimistic(node.id, patch);
+            if (orderChanged || (!node.is_meta && newParent !== node.parent_id)) {
+              const targetRoot = getRootProblemForNode(node.id) || updated || node;
+              autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
+            }
             scheduleIgnitionPreheat();
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, editMetaMode: false });
