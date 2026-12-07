@@ -238,6 +238,20 @@
       min-height: 72px;
     }
 
+    .textarea-autogrow {
+      resize: none;
+      overflow: hidden;
+      min-height: 44px;
+      max-height: none;
+      height: auto;
+    }
+
+    .desc-details-box {
+      height: auto;
+      max-height: none;
+      overflow: visible;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -2365,6 +2379,21 @@
       padding: 20px 18px calc(var(--safe-bottom) + 24px);
       box-shadow: var(--shadow-md);
       border-top: 1px solid var(--border);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(120, 113, 108, 0.24) transparent;
+    }
+
+    .modal-sheet::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .modal-sheet::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .modal-sheet::-webkit-scrollbar-thumb {
+      background: rgba(120, 113, 108, 0.24);
+      border-radius: 999px;
     }
 
     @media (min-width: 520px) {
@@ -3208,6 +3237,34 @@
         return Boolean(root && !root.classList.contains('hidden'));
       }
 
+      function autoGrowTextarea(el) {
+        if (!el || el.readOnly) return;
+        el.style.height = 'auto';
+        const cs = window.getComputedStyle(el);
+        const borderY = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        const nextH = Math.max(44, Math.ceil(el.scrollHeight + borderY));
+        el.style.height = `${nextH}px`;
+      }
+
+      function initAutoGrowTextareas(container) {
+        if (!container) return;
+        const syncAll = () => {
+          container.querySelectorAll('textarea.textarea-autogrow').forEach(ta => {
+            if (ta.offsetParent !== null) autoGrowTextarea(ta);
+          });
+        };
+        container.querySelectorAll('textarea.textarea-autogrow').forEach(ta => {
+          ta.addEventListener('input', () => autoGrowTextarea(ta));
+        });
+        container.querySelectorAll('details').forEach(det => {
+          det.addEventListener('toggle', () => {
+            if (det.open) requestAnimationFrame(syncAll);
+          });
+        });
+        syncAll();
+        requestAnimationFrame(syncAll);
+      }
+
       function openModal(html) {
         const root = document.getElementById('modal-root');
         const sheet = document.getElementById('modal-sheet');
@@ -3215,6 +3272,7 @@
         sheet.scrollTop = 0;
         root.classList.remove('hidden');
         document.body.classList.add('modal-open');
+        initAutoGrowTextareas(sheet);
       }
 
       function closeModal() {
@@ -12423,7 +12481,7 @@ ${domainRule}
                 </div>
                 <div>
                   <label class="field-label" for="mf-obs-detail">补充说明（选填）</label>
-                  <textarea id="mf-obs-detail" class="textarea" rows="2" placeholder="现象或来源"></textarea>
+                  <textarea id="mf-obs-detail" class="textarea textarea-autogrow" rows="2" placeholder="现象或来源"></textarea>
                 </div>
               ` : `
                 <div>
@@ -12444,7 +12502,7 @@ ${domainRule}
                       </div>
                       <div>
                         <label class="field-label" for="mf-path">思路</label>
-                        <textarea id="mf-path" class="textarea" rows="2" placeholder="${activeProbMode === 'clear' ? '执行步骤（每行一步）' : '已有思路（选填）'}"></textarea>
+                        <textarea id="mf-path" class="textarea textarea-autogrow" rows="2" placeholder="${activeProbMode === 'clear' ? '执行步骤（每行一步）' : '已有思路（选填）'}"></textarea>
                       </div>
                     </div>
                   </details>
@@ -12455,7 +12513,7 @@ ${domainRule}
                       <span>${ICONS.chevronRight}</span>
                     </summary>
                     <div style="margin-top:8px;">
-                      <textarea id="mf-path" class="textarea" rows="2" placeholder="补充细节或思路"></textarea>
+                      <textarea id="mf-path" class="textarea textarea-autogrow" rows="2" placeholder="补充细节或思路"></textarea>
                     </div>
                   </details>
                 `}
@@ -13018,7 +13076,7 @@ ${domainRule}
             ${editMode ? `
               <div class="card-soft" style="padding:11px 12px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--sage-border);">
                 <label class="field-label" for="obs-ed-detail" style="margin:0;">详细描述</label>
-                <textarea id="obs-ed-detail" class="textarea" rows="3" placeholder="现象、案例或来源">${esc(node.raw_problem)}</textarea>
+                <textarea id="obs-ed-detail" class="textarea textarea-autogrow" rows="1" placeholder="现象、案例或来源">${esc(node.raw_problem)}</textarea>
               </div>
             ` : `
               <details class="card-soft" style="padding:9px 12px;background:#FAF6EE;border:1px dashed #C7B299;">
@@ -13239,10 +13297,10 @@ ${domainRule}
             ${editMode ? `
               <div class="card-soft anim-up" style="padding:10px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:6px;">
                 <label class="field-label" for="clr-edit-raw" style="margin:0;">问题描述</label>
-                <textarea id="clr-edit-raw" class="textarea" rows="3" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
+                <textarea id="clr-edit-raw" class="textarea textarea-autogrow" rows="1" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
               </div>
             ` : `
-              <details class="card-soft" id="clr-detail-desc-details" style="padding:9px 12px;">
+              <details class="card-soft desc-details-box" id="clr-detail-desc-details" style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
                   <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
                     <span style="font-weight:500;color:var(--ink-muted);flex-shrink:0;">问题描述</span>
@@ -13917,12 +13975,12 @@ ${domainRule}
               <div class="card-soft anim-up" style="padding:11px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:9px;">
                 <div>
                   <label class="field-label" for="nd-meta-raw" style="margin:0 0 4px;">问题描述</label>
-                  <textarea id="nd-meta-raw" class="textarea" rows="3" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
+                  <textarea id="nd-meta-raw" class="textarea textarea-autogrow" rows="1" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
                 </div>
                 ${node.refined_problem ? `
                   <div>
                     <label class="field-label" for="nd-meta-refined" style="margin:0 0 4px;">具象化表述（选填）</label>
-                    <textarea id="nd-meta-refined" class="textarea" rows="2" placeholder="更清晰的边界描述">${esc(node.refined_problem)}</textarea>
+                    <textarea id="nd-meta-refined" class="textarea textarea-autogrow" rows="1" placeholder="更清晰的边界描述">${esc(node.refined_problem)}</textarea>
                   </div>
                 ` : ''}
                 <details style="padding-top:4px;border-top:1px solid var(--border-soft);">
@@ -13954,7 +14012,7 @@ ${domainRule}
                 </details>
               </div>
             ` : `
-              <details class="card-soft" id="nd-detail-desc-details" open style="padding:9px 12px;">
+              <details class="card-soft desc-details-box" id="nd-detail-desc-details" open style="padding:9px 12px;">
                 <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
                   <span style="font-weight:500;color:var(--ink-muted);">问题描述</span>
                   <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
@@ -14002,7 +14060,7 @@ ${domainRule}
                 <div style="display:flex;flex-direction:column;gap:6px;">
                   <label class="field-label" style="margin:0;" for="nd-hist-input">记一条推进 / 想法</label>
                   <div style="display:flex;gap:6px;align-items:flex-end;">
-                    <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
+                    <textarea id="nd-hist-input" class="textarea textarea-autogrow" rows="1" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
                     <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
                   </div>
                 </div>
