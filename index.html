@@ -1221,9 +1221,9 @@
     .forest-canvas-shell {
       position: relative;
       width: 100%;
-      height: clamp(320px, calc(100dvh - 340px), 680px);
-      min-height: 300px;
-      max-height: 720px;
+      height: clamp(410px, calc(100dvh - 235px), 780px);
+      min-height: 360px;
+      max-height: 780px;
       border-radius: var(--radius-lg);
       border: 1px solid var(--border);
       background-color: var(--surface-subtle);
@@ -1307,6 +1307,99 @@
     .forest-node-card.reorg-highlight {
       border-style: dashed;
       border-color: var(--terra);
+    }
+
+    /* Special Desire Crown Shape Perched on the Fuzzy Tree Root Node */
+    .forest-desire-crown {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      width: 276px;
+      padding: 9px 15px;
+      border-radius: 22px 22px 14px 14px;
+      background: linear-gradient(135deg, #FFFDF5 0%, #F8EED8 100%);
+      border: 1.5px solid #D7B87A;
+      box-shadow: 0 5px 16px rgba(184, 146, 72, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      color: #5E4720;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 4;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .forest-desire-crown:hover {
+      border-color: #B89146;
+      box-shadow: 0 6px 18px rgba(184, 146, 72, 0.24);
+    }
+
+    .forest-desire-crown.is-empty {
+      width: max-content;
+      min-width: 118px;
+      border-radius: 999px;
+      background: rgba(255, 251, 240, 0.78);
+      border-style: dashed;
+      color: #8A7145;
+      padding: 6px 14px;
+    }
+
+    .forest-desire-crown-star {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(215, 184, 122, 0.28);
+      color: #9A6F22;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .forest-desire-crown-text {
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-weight: 500;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .forest-desire-crown-cycle {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(154, 111, 34, 0.12);
+      color: #7D5A1C;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    [data-theme="dark"] .forest-desire-crown {
+      background: linear-gradient(135deg, #2D261A 0%, #241E14 100%);
+      border-color: #8E7340;
+      color: #EAD8B0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="dark"] .forest-desire-crown.is-empty {
+      background: rgba(45, 38, 26, 0.65);
+      color: #BFA878;
+    }
+
+    [data-theme="dark"] .forest-desire-crown-star {
+      background: rgba(215, 184, 122, 0.18);
+      color: #E0BD73;
+    }
+
+    [data-theme="dark"] .forest-desire-crown-cycle {
+      background: rgba(224, 189, 115, 0.16);
+      color: #E0BD73;
     }
 
     .forest-canvas-controls {
@@ -1807,11 +1900,12 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--ink-muted);
+      opacity: 0.72;
       padding: 2px 2px;
       user-select: none;
-      transition: color 0.16s ease;
+      transition: color 0.16s ease, opacity 0.16s ease;
     }
 
     .ai-extra-summary::-webkit-details-marker {
@@ -1820,10 +1914,12 @@
 
     .ai-extra-summary:hover {
       color: var(--sage);
+      opacity: 1;
     }
 
     .ai-extra-details[open] .ai-extra-summary {
       color: var(--sage);
+      opacity: 1;
     }
 
     .ai-extra-input {
@@ -1954,6 +2050,14 @@
 
     .lib-card:active {
       transform: scale(0.99);
+    }
+
+    .line-clamp-1 {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
 
     .line-clamp-2 {
@@ -2600,11 +2704,11 @@
           domain: '全部'
         },
 
-        // Unified Problem Forest 3.0 State (All Top-2 | Fuzzy Trees | Clear Linear Cards)
+        // Unified Problem Forest State (Fuzzy Tree Canvas | Clear Linear Cards + On-Demand AI Recommend Modal)
         forest: {
-          tab: 'all', // 'all' | 'fuzzy' | 'clear'
-          viewMode: window.innerWidth >= 640 ? 'canvas' : 'list', // Mobile default list, desktop default canvas
-          viewModeUserPicked: false,
+          tab: 'fuzzy', // 'fuzzy' | 'clear'
+          viewMode: 'canvas', // Always tree canvas in 模糊问题
+          viewModeUserPicked: true,
           viewMenuOpen: false,
           selectedRootId: null,
           pickerOpen: false,
@@ -2615,7 +2719,7 @@
           scale: 1,
           highlightNodeId: null,
           highlightUntil: 0,
-          // Action Recommender State (All Problems View)
+          // Action Recommender State (On-Demand 问题解决推荐 Modal)
           recPanelOpen: false,
           recMood: 'focus', // 'quick' | 'focus' | 'think'
           recMobileOnly: false,
@@ -2748,7 +2852,8 @@
         return state.session?.user?.id || '';
       }
 
-      function persistUserCache() {
+      let persistCacheTimer = null;
+      function writeUserCacheNow() {
         const uid = currentUserId();
         if (!uid) return;
         saveJsonStorage(STORAGE_KEYS.CACHE_PREFIX + uid, {
@@ -2757,9 +2862,27 @@
           desireAnchors: state.desireAnchors,
           cabinetProposals: state.cabinetProposals,
           prefs: state.prefs,
-          activityLogs: state.activityLogs.slice(0, 3000),
+          activityLogs: state.activityLogs.slice(0, 250),
           updatedAt: Date.now()
         });
+      }
+
+      function persistUserCache(immediate = false) {
+        const uid = currentUserId();
+        if (!uid) return;
+        if (immediate) {
+          if (persistCacheTimer) {
+            clearTimeout(persistCacheTimer);
+            persistCacheTimer = null;
+          }
+          writeUserCacheNow();
+          return;
+        }
+        if (persistCacheTimer) clearTimeout(persistCacheTimer);
+        persistCacheTimer = setTimeout(() => {
+          persistCacheTimer = null;
+          writeUserCacheNow();
+        }, 220);
       }
 
       function loadUserCache(uid) {
@@ -3988,24 +4111,19 @@
         }
       }
 
-      async function fetchAllUserData() {
+      async function fetchAllUserData(onCoreReady = null) {
         setSyncStatus('syncing');
         const userId = state.session.user.id;
         state.v2SchemaReady = true;
 
-        const [cardsData, prefsData, logsData, forestRes, anchorsRes, proposalsRes] = await Promise.all([
-          fetchPaginatedTable('cards?select=*&order=created_at.desc', 5000, 1000),
+        // Stage 1 (Fast Core Path): Fetch ONLY Ignition & Problem Forest tables first (lightweight, immediate render!)
+        const [prefsData, forestRes, anchorsRes] = await Promise.all([
           sbRest(`user_prefs?user_id=eq.${encodeURIComponent(userId)}&select=*`),
-          fetchPaginatedTable('activity_logs?select=*&order=created_at.desc', 5000, 1000),
           fetchOptionalV2Table('forest_nodes?select=*&order=last_touched_at.desc', state.forestNodes),
-          fetchOptionalV2Table('desire_anchors?select=*&order=created_at.desc', state.desireAnchors),
-          fetchOptionalV2Table('cabinet_proposals?select=*&order=created_at.desc', state.cabinetProposals)
+          fetchOptionalV2Table('desire_anchors?select=*&order=created_at.desc', state.desireAnchors)
         ]);
 
-        state.cards = Array.isArray(cardsData) ? cardsData : [];
-        state.activityLogs = Array.isArray(logsData) ? logsData : [];
         if (anchorsRes.ok) state.desireAnchors = anchorsRes.rows;
-        if (proposalsRes.ok) state.cabinetProposals = proposalsRes.rows;
 
         if (Array.isArray(prefsData) && prefsData.length > 0) {
           const p = prefsData[0];
@@ -4071,8 +4189,27 @@
           }
         }
 
-        await seedMetaZeroKnowledge({ manual: false });
-        persistUserCache();
+        // Immediately notify UI so Ignition & Problem Forest paint with live cloud data right now!
+        persistUserCache(true);
+        if (typeof onCoreReady === 'function') {
+          try { onCoreReady(); } catch (_) {}
+        }
+
+        // Stage 2 (Background Heavy Path): Cards, proposals & recent activity logs (never delays Ignition or Forest!)
+        const [cardsData, logsData, proposalsRes] = await Promise.all([
+          fetchPaginatedTable('cards?select=*&order=created_at.desc', 5000, 1000),
+          sbRest('activity_logs?select=*&order=created_at.desc&limit=500').catch(() => []),
+          fetchOptionalV2Table('cabinet_proposals?select=*&order=created_at.desc', state.cabinetProposals)
+        ]);
+
+        state.cards = Array.isArray(cardsData) ? cardsData : [];
+        state.activityLogs = Array.isArray(logsData) ? logsData : [];
+        if (proposalsRes.ok) state.cabinetProposals = proposalsRes.rows;
+
+        if (!getMetaZeroStatus().complete) {
+          await seedMetaZeroKnowledge({ manual: false });
+        }
+        persistUserCache(true);
         setSyncStatus('ok');
       }
 
@@ -5087,7 +5224,7 @@
         return `
           <details class="ai-extra-details" id="${id}-details">
             <summary class="ai-extra-summary">
-              <span>+ 补充提示词${hasVal ? '（已填）' : ''}</span>
+              <span>补充要求${hasVal ? ' · 已填' : ''}</span>
             </summary>
             <textarea id="${id}" class="textarea ai-extra-input" rows="2" placeholder="${esc(placeholder)}">${esc(val)}</textarea>
           </details>
@@ -7018,11 +7155,24 @@ ${domainRule}
           `;
         }
 
-        // Flush offline sync & log queues first, then pull latest cloud state
+        // Non-blocking background cloud sync (0ms cache already rendered above!)
+        let coreRendered = hadCache;
         try {
+          await ensureValidAccessToken(false);
           if (state.syncQueue.length > 0) await flushSyncQueue();
-          if (state.logBatchQueue.length > 0) await flushLogBatchQueue();
-          await fetchAllUserData();
+          await fetchAllUserData(() => {
+            // Stage 1 done: Ignition & Problem Forest live cloud data ready immediately!
+            if (!coreRendered) {
+              coreRendered = true;
+              switchTab('ignition');
+            } else {
+              if (state.activeTab === 'ignition') renderIgnitionTab();
+              if (state.activeTab === 'forest') renderForestTab();
+            }
+          });
+
+          // Flush telemetry logs in background after core data is visible
+          if (state.logBatchQueue.length > 0) flushLogBatchQueue();
 
           const midReviewTurn = hadCache && isInActiveReviewView() && state.review.phase === 'back';
           if (!midReviewTurn) {
@@ -7030,22 +7180,21 @@ ${domainRule}
           }
           updateCabinetBadgeDot();
 
-          if (!hadCache) {
-            switchTab('ignition');
-          } else {
-            if (state.activeTab === 'ignition') renderIgnitionTab();
-            if (state.activeTab === 'forest') renderForestTab();
-            if (state.activeTab === 'preserve') {
-              if (!midReviewTurn) renderReviewTab();
-              renderLibraryTab();
-            }
-            if (state.activeTab === 'cabinet') renderCabinetTab();
-            if (state.activeTab === 'settings') renderSettingsTab();
+          if (state.activeTab === 'ignition') renderIgnitionTab();
+          if (state.activeTab === 'forest') renderForestTab();
+          if (state.activeTab === 'preserve') {
+            if (!midReviewTurn) renderReviewTab();
+            renderLibraryTab();
           }
+          if (state.activeTab === 'cabinet') renderCabinetTab();
+          if (state.activeTab === 'settings') renderSettingsTab();
         } catch (err) {
-          if (hadCache) {
+          if (!state.session?.access_token) return; // Auth wall already shown by handleSessionExpired
+          if (hadCache || coreRendered) {
             setSyncStatus('error');
-            showToast('当前离线，已载入本机缓存，联网后自动同步');
+            if (!navigator.onLine) {
+              showToast('当前离线，已载入本机缓存');
+            }
           } else {
             showToast(err.message || '云端数据加载失败');
             document.getElementById('view-ignition').innerHTML = `
@@ -7560,7 +7709,7 @@ ${domainRule}
 
             <div id="quote-exp-body" style="display:flex;flex-direction:column;gap:9px;"></div>
 
-            ${renderAiExtraPromptHtml('quote-exp-extra', '例如：结合科研、职场或人际场景再举个例子（优先按此解读）', '')}
+            ${renderAiExtraPromptHtml('quote-exp-extra', '补充解读方向（选填）', '')}
 
             <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding-top:2px;">
               <button type="button" class="btn btn-soft btn-sm" id="btn-quote-exp-regen">
@@ -7615,7 +7764,7 @@ ${domainRule}
           if (!isAiConfigured()) {
             bodyEl.innerHTML = `
               <div class="inline-notice" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <span>配置 AI 接口后，即可用大白话帮你拆解并举生活例子。</span>
+                <span>配置 AI 后可生成解读与例子。</span>
                 <button type="button" class="btn btn-sage-soft btn-xs" id="btn-quote-exp-go-ai">去配置 AI</button>
               </div>
             `;
@@ -7840,7 +7989,7 @@ ${domainRule}
         } else {
           cardSlot.innerHTML = `
             <div class="card" style="text-align:center;padding:28px 18px;margin-bottom:14px;">
-              <p style="margin:0 0 12px;font-size:14px;color:var(--ink-secondary);">问题森林还没有顶层问题，先建一个最让你在意的方向吧。</p>
+              <p style="margin:0 0 12px;font-size:14px;color:var(--ink-secondary);">先在问题森林建一个问题吧。</p>
               <button type="button" class="btn btn-primary btn-sm" id="btn-ign-new-first">+ 新建第一个问题</button>
             </div>
           `;
@@ -8012,24 +8161,20 @@ ${domainRule}
               || activeRoot;
 
             state.forest.tab = 'fuzzy';
-            if (!state.forest.viewModeUserPicked) {
-              state.forest.viewMode = window.innerWidth >= 640 ? 'canvas' : 'list';
-            }
+            state.forest.viewMode = 'canvas';
             state.forest.selectedRootId = activeRoot.id;
             state.forest.pickerOpen = false;
             state.forest.viewMenuOpen = false;
             state.forest.highlightNodeId = targetFocusNode.id;
             state.forest.highlightUntil = Date.now() + 3600;
             switchTab('forest');
-            if (state.forest.viewMode === 'canvas') {
-              requestAnimationFrame(() => {
-                centerForestViewport(sub, targetFocusNode.id);
-                const vp = document.getElementById('forest-viewport');
-                const zl = document.getElementById('fc-zoom-label');
-                if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
-                if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
-              });
-            }
+            requestAnimationFrame(() => {
+              centerForestViewport(sub, targetFocusNode.id, true);
+              const vp = document.getElementById('forest-viewport');
+              const zl = document.getElementById('fc-zoom-label');
+              if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
+              if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
+            });
           };
         }
 
@@ -8223,20 +8368,20 @@ ${domainRule}
               </div>
             ` : `
               <div class="card-soft" style="padding:11px 12px;font-size:12.5px;color:var(--ink-muted);">
-                本问题还没有渴望来源，在下方写一条或让 AI 生成秒燃画面。
+                暂无渴望，手写一条或点下方 AI 生成。
               </div>
             `}
 
             <div class="card-soft" style="padding:11px 12px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--border);">
-              <div style="font-size:12px;font-weight:600;color:var(--ink-secondary);">新增一条渴望画面</div>
-              <textarea id="qdes-raw" class="textarea" rows="3" placeholder="写下把这个问题解决后，让你一秒兴奋想动手的画面（25–55 字最佳）"></textarea>
+              <div style="font-size:12px;font-weight:600;color:var(--ink-secondary);">新增渴望</div>
+              <textarea id="qdes-raw" class="textarea" rows="3" placeholder="解决后带来什么"></textarea>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <button type="button" class="btn btn-sage-soft btn-xs" id="btn-qdes-ai">
-                  ${ICONS.sparkle} <span>AI 生成秒燃渴望</span>
+                  ${ICONS.sparkle} <span>AI 生成渴望</span>
                 </button>
-                <button type="button" class="btn btn-primary btn-xs" id="btn-qdes-save">保存新增</button>
+                <button type="button" class="btn btn-primary btn-xs" id="btn-qdes-save">保存</button>
               </div>
-              ${renderAiExtraPromptHtml('qdes-ai-extra', '例如：结合下班后彻底放松 / 论文被接收时的画面来写（优先按此生成）', '')}
+              ${renderAiExtraPromptHtml('qdes-ai-extra', '补充画面方向（选填）', '')}
             </div>
 
             <div style="display:flex;justify-content:center;">
@@ -8356,14 +8501,13 @@ ${domainRule}
             </div>
 
             <div>
-              <textarea id="qdes-raw" class="textarea" rows="3" placeholder="写下把这个问题解决后，让你一秒兴奋想动手的画面（25–55 字最佳）"></textarea>
+              <textarea id="qdes-raw" class="textarea" rows="3" placeholder="解决后带来什么"></textarea>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
                 <button type="button" class="btn btn-sage-soft btn-xs" id="btn-qdes-ai">
-                  ${ICONS.sparkle} <span>AI 生成秒燃渴望</span>
+                  ${ICONS.sparkle} <span>AI 生成渴望</span>
                 </button>
-                <span style="font-size:11px;color:var(--ink-muted);">刚起床也能一眼看爽</span>
               </div>
-              ${renderAiExtraPromptHtml('qdes-ai-extra', '例如：结合下班后彻底放松 / 论文被接收时的画面来写（优先按此生成）', '')}
+              ${renderAiExtraPromptHtml('qdes-ai-extra', '补充画面方向（选填）', '')}
             </div>
 
             <div>
@@ -8454,10 +8598,10 @@ ${domainRule}
             </div>
 
             <div class="card-soft" style="display:flex;flex-direction:column;gap:9px;">
-              <div style="font-size:12px;font-weight:500;color:var(--ink-secondary);">存入一条新渴望画面</div>
-              <textarea id="anc-new-raw" class="textarea" rows="2" placeholder="写下让你心头一热的具体画面或渴望状态"></textarea>
+              <div style="font-size:12px;font-weight:500;color:var(--ink-secondary);">新增渴望</div>
+              <textarea id="anc-new-raw" class="textarea" rows="2" placeholder="解决后带来什么"></textarea>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <input id="anc-new-scenes" class="input" style="font-size:13px;padding:8px 10px;" type="text" placeholder="标签，如：清晨,科研" />
+                <input id="anc-new-scenes" class="input" style="font-size:13px;padding:8px 10px;" type="text" placeholder="标签（逗号分隔）" />
                 <select id="anc-new-node" class="select" style="font-size:13px;padding:8px 10px;">
                   <option value="">不绑定特定树</option>
                   ${trees.map(n => `<option value="${esc(n.id)}" ${n.id === preselectTreeNodeId ? 'selected' : ''}>挂到：${esc(n.tree_label)} · ${esc(n.short_title.slice(0, 10))}</option>`).join('')}
@@ -8692,7 +8836,7 @@ ${domainRule}
               </div>
             ` : `
               <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;">
-                防剧透模式：仅展示「场景 / 事实」首行，点击任意一条可立刻跳去先复习它。
+                点任意一条可先复习
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
                 ${pendingItems.length === 0 ? `
@@ -8844,10 +8988,10 @@ ${domainRule}
           const hasAnyCards = state.cards.length > 0;
           const headline = stats.reviewedTodayCount > 0
             ? '今日已完成'
-            : (hasAnyCards ? '今日暂无待复习卡片' : '还没有卡片，点右下角记第一条吧');
+            : (hasAnyCards ? '今日暂无待复习卡片' : '还没有卡片');
           const subtext = stats.reviewedTodayCount > 0
-            ? `今天已稳稳消化 ${stats.reviewedTodayCount} 张卡片，交给大脑后台慢慢沉淀就好。`
-            : (hasAnyCards ? '今天没有到期的卡片，保持轻松节奏即可。' : '记下触动你的场景、直觉和核心认识，明天自动安排复习。');
+            ? `今天已复习 ${stats.reviewedTodayCount} 张卡片。`
+            : (hasAnyCards ? '今天没有到期卡片。' : '点右上角「+ 记卡」记下第一条。');
 
           container.innerHTML = `
             ${renderReviewHeader()}
@@ -8953,7 +9097,7 @@ ${domainRule}
                   </div>
                 `}
                 <div id="rev-test-extra-wrap" class="${state.review.activeTestExtraOpen ? '' : 'hidden'}">
-                  <textarea id="rev-test-extra" class="textarea ai-extra-input" rows="2" placeholder="例如：出一条反常识观点挑刺 / 换到职场或投资考这条认识（优先按此出题）">${esc(state.review.activeTestExtraPrompt)}</textarea>
+                  <textarea id="rev-test-extra" class="textarea ai-extra-input" rows="2" placeholder="补充出题方向（选填）">${esc(state.review.activeTestExtraPrompt)}</textarea>
                 </div>
                 <button type="button" class="btn btn-primary btn-block" id="btn-reveal-back" style="margin-top:4px;">
                   对照触动与认识
@@ -9103,7 +9247,6 @@ ${domainRule}
                     <span style="font-size:12px;font-weight:600;color:var(--sage);">核心认识</span>
                     <span style="font-size:11px;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${tags.length} / 3</span>
                   </div>
-                  <span style="font-size:11px;color:var(--ink-muted);">点击词条可随时修改</span>
                 </div>
 
                 <div class="evo-slots-grid">${slotsHtml}</div>
@@ -9132,7 +9275,7 @@ ${domainRule}
                 </div>
 
                 <div id="rev-back-extra-wrap" class="${state.review.backExtraOpen ? '' : 'hidden'}" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
-                  <textarea id="rev-discover-extra" class="textarea ai-extra-input" rows="2" placeholder="可选：补充你想让 AI 发现或提问的方向（如从反面找漏洞 / 往科研或博弈迁移）">${esc(state.review.discoverExtraPrompt || state.review.scaffoldExtraPrompt)}</textarea>
+                  <textarea id="rev-discover-extra" class="textarea ai-extra-input" rows="2" placeholder="补充视角（选填）">${esc(state.review.discoverExtraPrompt || state.review.scaffoldExtraPrompt)}</textarea>
                 </div>
 
                 ${discoverHtml}
@@ -9433,10 +9576,7 @@ ${domainRule}
               <h3 style="margin:0;font-size:16px;font-weight:600;">${isEdit ? '编辑核心认识' : '记一条核心认识'}</h3>
               <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
             </div>
-            <p style="margin:0;font-size:13px;color:var(--ink-muted);line-height:1.55;">
-              写下你的真实认识（不设字数上限，以自己看一眼无负担为准；留空或点「清空」可移除本条）。
-            </p>
-            <textarea id="m-evo-input" class="textarea" rows="3" placeholder="写下你想沉淀的核心认识或行动准则">${esc(currentText)}</textarea>
+            <textarea id="m-evo-input" class="textarea" rows="3" placeholder="写下核心认识">${esc(currentText)}</textarea>
             <div style="display:flex;gap:10px;">
               ${isEdit ? `<button type="button" class="btn btn-soft btn-sm" id="m-evo-del" style="color:var(--ink-muted);">清空</button>` : ''}
               <button type="button" class="btn btn-primary" style="flex:1;" id="m-evo-save">保存</button>
@@ -9513,14 +9653,14 @@ ${domainRule}
 
             <div>
               <label class="field-label" for="m-comp-idea">新想法</label>
-              <textarea id="m-comp-idea" class="textarea" rows="2" placeholder="写下你想加进来的新感悟">${esc(prefillIdea)}</textarea>
-              ${renderAiExtraPromptHtml('comp-ai-extra', '例如：偏心理学专业词 / 控制在 8 字以内（优先按此压缩）')}
+              <textarea id="m-comp-idea" class="textarea" rows="2" placeholder="新想法">${esc(prefillIdea)}</textarea>
+              ${renderAiExtraPromptHtml('comp-ai-extra', '补充压缩要求（选填）')}
             </div>
 
             <button type="button" class="btn btn-primary btn-block" id="m-comp-run">${ICONS.sparkle} 生成 2 个合并建议</button>
             <div id="m-comp-results" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
             <div id="m-comp-refine" class="hidden card-soft" style="display:flex;flex-direction:column;gap:10px;">
-              <div id="m-comp-refine-title" style="font-size:12px;color:var(--ink-muted);">可直接确认或自由微调后再替换</div>
+              <div id="m-comp-refine-title" style="font-size:12px;color:var(--ink-muted);">微调后替换</div>
               <textarea id="m-comp-refine-input" class="textarea" rows="2"></textarea>
               <button type="button" class="btn btn-ink btn-sm btn-block" id="m-comp-confirm">确认替换</button>
             </div>
@@ -9673,7 +9813,7 @@ ${domainRule}
               <div class="inline-notice terra" style="margin:0;font-weight:500;">${esc(bridge)}</div>
             ` : `
               <p style="margin:0;font-size:12px;color:var(--ink-muted);">
-                跨领域底层机制同构参考，看看两张卡背后是不是同一个因果结构。
+                跨领域相似机制参考
               </p>
             `}
             <div class="card-soft" style="display:flex;flex-direction:column;gap:10px;">
@@ -9748,26 +9888,26 @@ ${domainRule}
 
           <!-- Unified Raw Input -> Dual Mode: Preserve Original Quote vs AI Transcreation -->
           <div class="card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:10px;">
-            <textarea id="cap-raw" class="textarea" rows="3" style="border:none;background:transparent;padding:0;min-height:76px;" placeholder="输入或粘贴原文、随手想法，选择下方模式整理成 1 张单卡">${esc(state.capture.raw)}</textarea>
+            <textarea id="cap-raw" class="textarea" rows="3" style="border:none;background:transparent;padding:0;min-height:76px;" placeholder="粘贴原文或随手想法">${esc(state.capture.raw)}</textarea>
 
             <div style="display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--border-soft);">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <button type="button" class="btn btn-soft btn-sm" id="btn-cap-ai" ${state.capture.aiLoading ? 'disabled' : ''} title="尽量保留原文原味，摘出场景/事实与最初触动">
+                <button type="button" class="btn btn-soft btn-sm" id="btn-cap-ai" ${state.capture.aiLoading ? 'disabled' : ''}>
                   ${ICONS.sparkle} <span id="btn-cap-ai-txt">${isExtractLoading ? '提取中...' : '保原话提取'}</span>
                 </button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-cap-transcreate" ${state.capture.aiLoading ? 'disabled' : ''} title="把碎想法转译成有画面感的场景、扎心触动与深挖后的核心认识">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-cap-transcreate" ${state.capture.aiLoading ? 'disabled' : ''}>
                   ${ICONS.sparkle} <span id="btn-cap-transcreate-txt">${isTranscreateLoading ? '转译中...' : 'AI 转译增强'}</span>
                 </button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <button type="button" class="btn-ghost btn-xs" id="btn-cap-ai-next" ${(state.capture.aiLoading || state.capture.aiExcluded.length === 0) ? 'disabled' : ''} title="避开刚才的角度，按当前模式再提炼 1 个新视角">
+                <button type="button" class="btn-ghost btn-xs" id="btn-cap-ai-next" ${(state.capture.aiLoading || state.capture.aiExcluded.length === 0) ? 'disabled' : ''}>
                   ${ICONS.refresh} <span>换一个角度${state.capture.aiExcluded.length > 0 ? ` (${state.capture.aiExcluded.length})` : ''}</span>
                 </button>
                 <button type="button" class="btn-ghost btn-xs" id="btn-cap-stash" style="padding:5px 8px;">暂存原文</button>
               </div>
             </div>
 
-            ${renderAiExtraPromptHtml('cap-ai-extra', '例如：侧重某段观点 / 归类偏心理学（优先按此执行）', state.capture.aiExtraPrompt)}
+            ${renderAiExtraPromptHtml('cap-ai-extra', '补充整理要求（选填）', state.capture.aiExtraPrompt)}
 
             ${state.capture.aiError ? `
               <div class="inline-notice terra" role="alert">${esc(state.capture.aiError)}</div>
@@ -9793,31 +9933,31 @@ ${domainRule}
           <div id="cap-form-panel" class="anim-up" style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px;">
             <div class="card">
               <label class="field-label" for="cap-front">场景 / 事实</label>
-              <textarea id="cap-front" class="textarea" rows="3" placeholder="看到或听到的原话、具体微场景或事件">${esc(state.capture.front)}</textarea>
+              <textarea id="cap-front" class="textarea" rows="3" placeholder="场景或事实">${esc(state.capture.front)}</textarea>
             </div>
 
             <div class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
                 <label class="field-label" style="margin:0;" for="cap-anchor">最初触动</label>
-                <button type="button" class="btn-ghost btn-xs" id="btn-cap-clear-anchor" style="padding:2px 6px;min-height:24px;">清空自己写</button>
+                <button type="button" class="btn-ghost btn-xs" id="btn-cap-clear-anchor" style="padding:2px 6px;min-height:24px;">清空</button>
               </div>
-              <textarea id="cap-anchor" class="textarea" rows="3" placeholder="当时最戳心、最有共鸣的直接想法或情绪">${esc(state.capture.anchor)}</textarea>
+              <textarea id="cap-anchor" class="textarea" rows="3" placeholder="当时的触动">${esc(state.capture.anchor)}</textarea>
               ${state.capture.anchorMissingHint ? `
                 <div class="inline-notice terra" style="margin-top:8px;">
-                  原文里没现成的点睛感悟，补一句你自己的第一触动即可。
+                  可补一句自己的第一触动。
                 </div>
               ` : ''}
             </div>
 
             <div class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
-                <label class="field-label" style="margin:0;" for="cap-evo-init">核心认识（选填，不限字数）</label>
+                <label class="field-label" style="margin:0;" for="cap-evo-init">核心认识（选填）</label>
                 <button type="button" class="btn btn-sage-soft btn-xs" id="btn-cap-gen-evo">
-                  ${ICONS.sparkle} <span id="btn-cap-gen-evo-txt">AI 深挖认识</span>
+                  ${ICONS.sparkle} <span id="btn-cap-gen-evo-txt">AI 深挖</span>
                 </button>
               </div>
-              <textarea id="cap-evo-init" class="textarea" rows="2" placeholder="提炼背后可迁移的底层道理或出牌准则（手写不限字数，也可点右侧让 AI 深挖）">${esc(state.capture.evoInit)}</textarea>
-              ${renderAiExtraPromptHtml('cap-evo-extra', '例如：从博弈论或心理学视角深挖一层（优先按此执行）', state.capture.evoExtraPrompt)}
+              <textarea id="cap-evo-init" class="textarea" rows="2" placeholder="提炼背后的规律或准则">${esc(state.capture.evoInit)}</textarea>
+              ${renderAiExtraPromptHtml('cap-evo-extra', '补充视角（选填）', state.capture.evoExtraPrompt)}
             </div>
 
             <details class="card-soft">
@@ -9826,7 +9966,7 @@ ${domainRule}
                 <span style="text-decoration:underline;">修改</span>
               </summary>
               <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:10px;">
-                <input id="cap-domain-input" class="input" type="text" maxlength="14" value="${esc(state.capture.domainTag)}" placeholder="留空自动归类，或手动输入类名" />
+                <input id="cap-domain-input" class="input" type="text" maxlength="14" value="${esc(state.capture.domainTag)}" placeholder="留空自动归类" />
                 ${existingDoms.length ? `
                   <div style="display:flex;flex-wrap:wrap;gap:6px;" id="cap-domain-pills">
                     <button type="button" class="preset-chip ${!state.capture.domainTag ? 'active' : ''}" data-dom="">自动归类</button>
@@ -10258,16 +10398,16 @@ ${domainRule}
 
           <!-- Forest AI Problem Structuring Box -->
           <div class="card" style="margin-bottom:14px;display:flex;flex-direction:column;gap:10px;">
-            <textarea id="fcap-raw" class="textarea" rows="3" style="border:none;background:transparent;padding:0;min-height:76px;" placeholder="写下卡壳难题、模糊想法或推进思路">${esc(fc.raw)}</textarea>
+            <textarea id="fcap-raw" class="textarea" rows="3" style="border:none;background:transparent;padding:0;min-height:76px;" placeholder="写下问题或想法">${esc(fc.raw)}</textarea>
 
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border-soft);">
               <button type="button" class="btn btn-primary btn-sm" style="flex:1;" id="btn-fcap-ai" ${fc.aiLoading ? 'disabled' : ''}>
-                ${ICONS.sparkle} <span>${fc.aiLoading ? '整理并匹配问题树...' : 'AI 具象化并挂树'}</span>
+                ${ICONS.sparkle} <span>${fc.aiLoading ? '整理中...' : 'AI 具象化并挂树'}</span>
               </button>
               <button type="button" class="btn-ghost btn-xs" id="btn-fcap-stash" style="padding:6px 8px;">暂存</button>
             </div>
 
-            ${renderAiExtraPromptHtml('fcap-ai-extra', '例如：挂到科研树下 / 拆成 15 分钟能动手的一步（优先按此整理）', fc.aiExtraPrompt)}
+            ${renderAiExtraPromptHtml('fcap-ai-extra', '补充整理要求（选填）', fc.aiExtraPrompt)}
 
             ${fc.implicitIntent ? `
               <div class="card-soft" style="padding:9px 11px;font-size:12px;color:var(--ink-secondary);line-height:1.55;">
@@ -10323,23 +10463,23 @@ ${domainRule}
 
             <div class="card" style="display:flex;flex-direction:column;gap:10px;">
               <div>
-                <label class="field-label" for="fcap-title">节点短语（画布展示）</label>
-                <input id="fcap-title" class="input" maxlength="32" value="${esc(fc.title)}" placeholder="简短概括，留空自动截取原述前 18 字" />
+                <label class="field-label" for="fcap-title">标题</label>
+                <input id="fcap-title" class="input" maxlength="32" value="${esc(fc.title)}" placeholder="简短标题（留空自动截取）" />
               </div>
               <div>
-                <label class="field-label" for="fcap-problem">问题原述</label>
-                <textarea id="fcap-problem" class="textarea" rows="3" placeholder="写下具体卡点或模糊困惑，允许先不完美">${esc(fc.problem)}</textarea>
+                <label class="field-label" for="fcap-problem">问题描述</label>
+                <textarea id="fcap-problem" class="textarea" rows="3" placeholder="问题描述">${esc(fc.problem)}</textarea>
               </div>
             </div>
 
             <div class="card" style="display:flex;flex-direction:column;gap:10px;">
               <div>
-                <label class="field-label" for="fcap-refined">具象化表述（选填）</label>
-                <textarea id="fcap-refined" class="textarea" rows="2" placeholder="更清晰的问题边界或拆解方向">${esc(fc.refined)}</textarea>
+                <label class="field-label" for="fcap-refined">具象化（选填）</label>
+                <textarea id="fcap-refined" class="textarea" rows="2" placeholder="更清晰的边界（选填）">${esc(fc.refined)}</textarea>
               </div>
               <div>
-                <label class="field-label" for="fcap-step">15 分钟最小抓手（选填）</label>
-                <input id="fcap-step" class="input" value="${esc(fc.step)}" placeholder="现在立刻能动手的最小一步" />
+                <label class="field-label" for="fcap-step">下一步（选填）</label>
+                <input id="fcap-step" class="input" value="${esc(fc.step)}" placeholder="最小下一步" />
               </div>
               <div>
                 <div class="field-label" style="margin-bottom:6px;">当前状态</div>
@@ -10712,7 +10852,7 @@ ${domainRule}
             (Number(a.pos_x) || 0) - (Number(b.pos_x) || 0) ||
             new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
           );
-          const y = 64 + depth * Y_GAP;
+          const y = 120 + depth * Y_GAP;
           let x;
           if (kids.length === 0) {
             x = cursorX;
@@ -10736,35 +10876,37 @@ ${domainRule}
         });
       }
 
-      function centerForestViewport(visibleNodes, focusNodeId = null) {
+      function centerForestViewport(visibleNodes, focusNodeId = null, hasRootCrown = true) {
         if (!visibleNodes || !visibleNodes.length) {
           state.forest.panX = 32;
-          state.forest.panY = 58;
+          state.forest.panY = 76;
           state.forest.scale = 1;
           return;
         }
         const NODE_W = 196;
         const NODE_H = 74;
+        const CROWN_EXTRA_H = hasRootCrown ? 86 : 0;
         const shellEl = document.getElementById('forest-canvas-shell');
         const availW = (shellEl && shellEl.clientWidth > 60)
           ? shellEl.clientWidth
           : Math.max(300, Math.min(window.innerWidth - 36, window.innerWidth >= 768 ? 1120 : 440));
         const availH = (shellEl && shellEl.clientHeight > 60)
           ? shellEl.clientHeight
-          : Math.max(300, Math.min(window.innerHeight - 340, 560));
+          : Math.max(360, Math.min(window.innerHeight - 235, 620));
 
         const topPad = 56;
         const sidePad = 24;
         const botPad = 24;
 
         const xs = visibleNodes.map(n => Number.isFinite(Number(n.pos_x)) ? Number(n.pos_x) : 80);
-        const ys = visibleNodes.map(n => Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 80);
-        const minX = Math.min(...xs);
-        const maxX = Math.max(...xs) + NODE_W;
-        const minY = Math.min(...ys);
+        const ys = visibleNodes.map(n => Number.isFinite(Number(n.pos_y)) ? Number(n.pos_y) : 120);
+        const crownPadX = hasRootCrown ? 46 : 24;
+        const minX = Math.min(...xs) - crownPadX;
+        const maxX = Math.max(...xs) + NODE_W + crownPadX;
+        const minY = Math.min(...ys) - CROWN_EXTRA_H;
         const maxY = Math.max(...ys) + NODE_H;
-        const contentW = Math.max(NODE_W, maxX - minX);
-        const contentH = Math.max(NODE_H, maxY - minY);
+        const contentW = Math.max(NODE_W + crownPadX * 2, maxX - minX);
+        const contentH = Math.max(NODE_H + CROWN_EXTRA_H, maxY - minY);
 
         const usableW = Math.max(180, availW - sidePad * 2);
         const usableH = Math.max(180, availH - topPad - botPad);
@@ -10777,7 +10919,7 @@ ${domainRule}
         if (focusNode && fitScale < 0.56) {
           const focusScale = 0.78;
           const fx = (Number(focusNode.pos_x) || 80) + NODE_W / 2;
-          const fy = (Number(focusNode.pos_y) || 80) + NODE_H / 2;
+          const fy = (Number(focusNode.pos_y) || 120) + NODE_H / 2;
           state.forest.scale = focusScale;
           state.forest.panX = Math.round(availW / 2 - fx * focusScale);
           state.forest.panY = Math.round(topPad + usableH * 0.42 - fy * focusScale);
@@ -10786,7 +10928,7 @@ ${domainRule}
 
         state.forest.scale = fitScale;
         state.forest.panX = Math.round(sidePad + (usableW - contentW * fitScale) / 2 - minX * fitScale);
-        state.forest.panY = Math.round(topPad + Math.max(0, (usableH - contentH * fitScale) * 0.25) - minY * fitScale);
+        state.forest.panY = Math.round(topPad + Math.max(0, (usableH - contentH * fitScale) * 0.22) - minY * fitScale);
       }
 
       // Appendix F-2: Strictly Isolate Tree-Top Desire Anchors by Tree Category (Zero Cross-Tree Fallback)
@@ -10814,7 +10956,7 @@ ${domainRule}
         return String(groupName || '');
       }
 
-      function renderForestSvgEdges(effNodes) {
+      function renderForestSvgEdges(effNodes, crownRootId = null) {
         const nodeMap = new Map(effNodes.map(n => [n.id, n]));
         const NODE_W = 196;
         const estimateCardHeight = (n) => {
@@ -10823,6 +10965,17 @@ ${domainRule}
           return (titleLen > 12 ? 64 : 44) + extraLines * 15;
         };
         const parts = [];
+
+        // 0. Golden stem + diamond jewel linking the special Desire Crown down to the Root Node
+        if (crownRootId && nodeMap.has(crownRootId)) {
+          const root = nodeMap.get(crownRootId);
+          const rx = (Number(root.pos_x) || 80) + NODE_W / 2;
+          const ry = Number(root.pos_y) || 120;
+          parts.push(`
+            <line x1="${rx}" y1="${ry - 22}" x2="${rx}" y2="${ry - 4}" stroke="#C9A86A" stroke-width="1.8" stroke-dasharray="4 3" />
+            <polygon points="${rx},${ry - 6} ${rx + 4},${ry - 1} ${rx},${ry + 3} ${rx - 4},${ry - 1}" fill="#D7B87A" />
+          `);
+        }
 
         // 1. Subtle dashed bounding boxes for parallel sibling groups (允许并列)
         const parallelGroups = new Map();
@@ -10870,7 +11023,7 @@ ${domainRule}
       function openReorgPromptModal(visibleNodes) {
         const nonMeta = visibleNodes.filter(n => !n.is_meta && n.node_kind !== 'observation');
         if (nonMeta.length < 2) {
-          showToast('当前树至少有 2 个问题节点时，再召唤内阁整理脉络吧');
+          showToast('当前树至少需要 2 个问题节点才能整理脉络');
           return;
         }
         if (!isAiConfigured()) {
@@ -10883,16 +11036,13 @@ ${domainRule}
               <h3 style="margin:0;font-size:16px;font-weight:600;">整理脉络</h3>
               <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
             </div>
-            <p style="margin:0;font-size:12.5px;color:var(--ink-secondary);line-height:1.55;">
-              内阁会审视当前问题树的父子归属、并列关系与节点标题，并在画布上以虚线预演（需你批红才会生效）。
-            </p>
             <div>
-              <label class="field-label" for="reorg-modal-extra">补充提示词（选填）</label>
-              <textarea id="reorg-modal-extra" class="textarea" rows="3" placeholder="例如：保持两条并列路线不要硬合 / 把实验相关的归到同一分支（留空则按默认梳理）">${esc(state.forest.reorgExtraPrompt || '')}</textarea>
+              <label class="field-label" for="reorg-modal-extra">整理偏好（选填）</label>
+              <textarea id="reorg-modal-extra" class="textarea" rows="2" placeholder="如：保持某两条并列（可留空）">${esc(state.forest.reorgExtraPrompt || '')}</textarea>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
               <button type="button" class="btn btn-soft btn-sm" id="btn-reorg-modal-cancel">取消</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-reorg-modal-run">${ICONS.sparkle} 开始整理脉络</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-reorg-modal-run">${ICONS.sparkle} 开始整理</button>
             </div>
           </div>
         `);
@@ -10907,14 +11057,14 @@ ${domainRule}
           try {
             const proposals = await aiReorganizeForest(visibleNodes, extra);
             if (proposals.length === 0) {
-              showToast('内阁审视后认为当前脉络已足够清晰，无需硬凑调整');
+              showToast('当前脉络已清晰，无需调整');
               state.forest.reorgPlan = null;
             } else {
               state.forest.reorgPlan = { proposals, mode: 'after' };
-              showToast(`已生成 ${proposals.length} 条虚线预演建议，请批红决定`);
+              showToast(`已生成 ${proposals.length} 条虚线预览建议`);
             }
           } catch (err) {
-            showToast(err.message || '内阁整理脉络失败', 4000);
+            showToast(err.message || '整理脉络失败', 4000);
           } finally {
             state.forest.reorgLoading = false;
             renderForestTab();
@@ -10969,235 +11119,184 @@ ${domainRule}
         };
       }
 
-      function renderForestTab() {
-        const container = document.getElementById('view-forest');
-        if (!container) return;
-
-        const curTab = ['all', 'fuzzy', 'clear'].includes(state.forest.tab) ? state.forest.tab : 'all';
-        state.forest.tab = curTab;
-
-        // Shared Top Header + Unified 3-View Switcher (全部问题 | 模糊问题 | 清晰问题)
-        const showReorgBtn = curTab === 'fuzzy';
-        const topHeaderHtml = `
-          <div class="page-header" style="margin-bottom:10px;flex-wrap:wrap;">
-            <h1 class="page-title">问题森林</h1>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <button type="button" class="btn btn-primary btn-xs" id="btn-for-new">+ 新建问题</button>
-              ${showReorgBtn ? `
-                <button type="button" class="btn btn-sage-soft btn-xs" id="btn-for-reorg" ${state.forest.reorgLoading ? 'disabled' : ''}>
-                  ${ICONS.sparkle} <span>${state.forest.reorgLoading ? '整理中...' : '整理脉络'}</span>
-                </button>
-              ` : ''}
-            </div>
-          </div>
-
-          <div class="seg-bar" style="margin-bottom:12px;" role="tablist" aria-label="问题森林视图切换">
-            <button type="button" class="seg-btn ${curTab === 'all' ? 'active' : ''}" data-for-tab="all">全部问题</button>
-            <button type="button" class="seg-btn ${curTab === 'fuzzy' ? 'active' : ''}" data-for-tab="fuzzy">模糊问题</button>
-            <button type="button" class="seg-btn ${curTab === 'clear' ? 'active' : ''}" data-for-tab="clear">清晰问题</button>
-          </div>
-        `;
-
-        // ---------------- VIEW 1: 全部问题 (Dual-Track Top-2 + Collapsible Mood/Device Picker + Fallback Pool) ----------------
-        if (curTab === 'all') {
-          const mood = state.forest.recMood || 'focus';
-          const mobileOnly = Boolean(state.forest.recMobileOnly);
-          const cachedRec = state.prefs.ignition_cache?.action_rec_v3;
-          const isNodeAlive = (id, expectedTrack) => {
-            if (!id) return false;
-            const n = state.forestNodes.find(x => x.id === id);
-            if (!n || n.node_kind === 'observation' || n.is_archived || n.is_frozen) return false;
-            if (normalizeForestStatus(n.status) === 'done') return false;
-            if (expectedTrack === 'clear' && n.problem_mode !== 'clear') return false;
-            if (expectedTrack === 'fuzzy' && n.problem_mode === 'clear') return false;
-            if (mobileOnly) {
-              const env = normalizeAiSchedule(n.ai_schedule).env;
-              if (env && env !== 'phone') return false;
-            }
-            return true;
-          };
-
-          const localFallback = buildLocalActionRecPlan(mood, mobileOnly);
-          const useCached = cachedRec && cachedRec.mood === mood && Boolean(cachedRec.mobileOnly) === mobileOnly;
-          const topClearEntry = (useCached && isNodeAlive(cachedRec.top_clear?.id, 'clear'))
-            ? cachedRec.top_clear
-            : localFallback.top_clear;
-          const topFuzzyEntry = (useCached && isNodeAlive(cachedRec.top_fuzzy?.id, 'fuzzy'))
-            ? cachedRec.top_fuzzy
-            : localFallback.top_fuzzy;
-
-          const topClearNode = topClearEntry ? state.forestNodes.find(n => n.id === topClearEntry.id) : null;
-          const topFuzzyNode = topFuzzyEntry ? state.forestNodes.find(n => n.id === topFuzzyEntry.id) : null;
-
-          const topIds = new Set([topClearNode?.id, topFuzzyNode?.id].filter(Boolean));
-          const rawFallback = (useCached && Array.isArray(cachedRec.fallback_list) && cachedRec.fallback_list.length > 0)
-            ? cachedRec.fallback_list
-            : localFallback.fallback_list;
-          const fallbackItems = [];
-          const seenFb = new Set(topIds);
-          for (const item of rawFallback) {
-            if (!item || seenFb.has(item.id)) continue;
-            const n = state.forestNodes.find(x => x.id === item.id);
-            if (!n || n.node_kind === 'observation' || n.is_archived || n.is_frozen || normalizeForestStatus(n.status) === 'done') continue;
-            if (mobileOnly && n.ai_schedule?.env && n.ai_schedule.env !== 'phone') continue;
-            seenFb.add(n.id);
-            fallbackItems.push({ node: n, track: n.problem_mode === 'clear' ? 'clear' : 'fuzzy', reason: item.reason || n.ai_schedule?.ai_reason || '' });
+      // On-Demand AI State-Based Problem Recommendation Modal (Opened from top-right 「问题解决推荐」)
+      function openProblemRecommendModal() {
+        const mood = state.forest.recMood || 'focus';
+        const mobileOnly = Boolean(state.forest.recMobileOnly);
+        const cachedRec = state.prefs.ignition_cache?.action_rec_v3;
+        const isNodeAlive = (id, expectedTrack) => {
+          if (!id) return false;
+          const n = state.forestNodes.find(x => x.id === id);
+          if (!n || n.node_kind === 'observation' || n.is_archived || n.is_frozen) return false;
+          if (normalizeForestStatus(n.status) === 'done') return false;
+          if (expectedTrack === 'clear' && n.problem_mode !== 'clear') return false;
+          if (expectedTrack === 'fuzzy' && n.problem_mode === 'clear') return false;
+          if (mobileOnly) {
+            const env = normalizeAiSchedule(n.ai_schedule).env;
+            if (env && env !== 'phone') return false;
           }
-          // Ensure any newly created active items also appear in fallback pool immediately
-          localFallback.fallback_list.forEach(item => {
-            if (seenFb.has(item.id)) return;
-            const n = state.forestNodes.find(x => x.id === item.id);
-            if (!n) return;
-            seenFb.add(n.id);
-            fallbackItems.push({ node: n, track: item.track, reason: item.reason || '' });
-          });
+          return true;
+        };
 
-          const staleClears = state.forestNodes.filter(n =>
-            isClearNodeStale30Days(n) ||
-            (n.node_kind === 'problem' && n.problem_mode === 'clear' && !n.is_archived && !n.is_frozen && normalizeForestStatus(n.status) !== 'done' && normalizeAiSchedule(n.ai_schedule).skip_count >= 3)
-          );
+        const localFallback = buildLocalActionRecPlan(mood, mobileOnly);
+        const useCached = cachedRec && cachedRec.mood === mood && Boolean(cachedRec.mobileOnly) === mobileOnly;
+        const topClearEntry = (useCached && isNodeAlive(cachedRec.top_clear?.id, 'clear'))
+          ? cachedRec.top_clear
+          : localFallback.top_clear;
+        const topFuzzyEntry = (useCached && isNodeAlive(cachedRec.top_fuzzy?.id, 'fuzzy'))
+          ? cachedRec.top_fuzzy
+          : localFallback.top_fuzzy;
 
-          const moodLabel = REC_MOOD_META[mood]?.short || '整块 1h+';
-          const recOpen = Boolean(state.forest.recPanelOpen);
+        const topClearNode = topClearEntry ? state.forestNodes.find(n => n.id === topClearEntry.id) : null;
+        const topFuzzyNode = topFuzzyEntry ? state.forestNodes.find(n => n.id === topFuzzyEntry.id) : null;
 
-          const renderTopClearCard = () => {
-            if (!topClearNode) return '';
-            const steps = topClearNode.clear_spec?.steps || [];
-            const doneSteps = steps.filter(s => s.done).length;
-            const crumb = getNodeBreadcrumb(topClearNode);
-            return `
-              <div class="top2-card track-clear" id="top2-clear-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span class="meta-tag-chip sage">清晰执行</span>
-                    ${formatScheduleBadgesHtml(topClearNode)}
-                  </div>
-                  <span style="font-size:11px;color:var(--ink-muted);">${FOREST_STATUS_META[topClearNode.status]?.label || '未进行'}</span>
+        const topIds = new Set([topClearNode?.id, topFuzzyNode?.id].filter(Boolean));
+        const rawFallback = (useCached && Array.isArray(cachedRec.fallback_list) && cachedRec.fallback_list.length > 0)
+          ? cachedRec.fallback_list
+          : localFallback.fallback_list;
+        const fallbackItems = [];
+        const seenFb = new Set(topIds);
+        for (const item of rawFallback) {
+          if (!item || seenFb.has(item.id)) continue;
+          const n = state.forestNodes.find(x => x.id === item.id);
+          if (!n || n.node_kind === 'observation' || n.is_archived || n.is_frozen || normalizeForestStatus(n.status) === 'done') continue;
+          if (mobileOnly && n.ai_schedule?.env && n.ai_schedule.env !== 'phone') continue;
+          seenFb.add(n.id);
+          fallbackItems.push({ node: n, track: n.problem_mode === 'clear' ? 'clear' : 'fuzzy', reason: item.reason || n.ai_schedule?.ai_reason || '' });
+        }
+        localFallback.fallback_list.forEach(item => {
+          if (seenFb.has(item.id)) return;
+          const n = state.forestNodes.find(x => x.id === item.id);
+          if (!n) return;
+          seenFb.add(n.id);
+          fallbackItems.push({ node: n, track: item.track, reason: item.reason || '' });
+        });
+
+        const staleClears = state.forestNodes.filter(n =>
+          isClearNodeStale30Days(n) ||
+          (n.node_kind === 'problem' && n.problem_mode === 'clear' && !n.is_archived && !n.is_frozen && normalizeForestStatus(n.status) !== 'done' && normalizeAiSchedule(n.ai_schedule).skip_count >= 3)
+        );
+
+        const renderTopClearCard = () => {
+          if (!topClearNode) return '';
+          const steps = topClearNode.clear_spec?.steps || [];
+          const doneSteps = steps.filter(s => s.done).length;
+          const crumb = getNodeBreadcrumb(topClearNode);
+          return `
+            <div class="top2-card track-clear" id="top2-clear-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="meta-tag-chip sage">清晰执行</span>
+                  ${formatScheduleBadgesHtml(topClearNode)}
                 </div>
-                <div role="button" tabindex="0" data-open-node="${esc(topClearNode.id)}" style="cursor:pointer;">
-                  ${crumb ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${esc(crumb)} ›</div>` : ''}
-                  <div style="font-size:15px;font-weight:600;color:var(--ink);line-height:1.45;">${esc(topClearNode.short_title)}</div>
-                  ${topClearNode.clear_spec?.resume_note ? `
-                    <div style="font-size:12px;color:var(--sage);margin-top:4px;">断点：${esc(topClearNode.clear_spec.resume_note)}</div>
-                  ` : (steps.length > 0 ? `
-                    <div style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">步骤进度：${doneSteps}/${steps.length} · ${esc((steps.find(s => !s.done) || steps[0]).text)}</div>
-                  ` : '')}
-                  ${topClearEntry.reason ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:5px;">✦ ${esc(topClearEntry.reason)}</div>` : ''}
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft);">
-                  <button type="button" class="btn btn-sage-soft btn-xs" data-open-node="${esc(topClearNode.id)}">打开执行卡</button>
-                  <button type="button" class="btn-ghost btn-xs" data-skip-id="${esc(topClearNode.id)}" data-skip-track="clear" style="color:var(--ink-muted);">现在不想做，换一个</button>
-                </div>
+                <span style="font-size:11px;color:var(--ink-muted);">${FOREST_STATUS_META[topClearNode.status]?.label || '未进行'}</span>
               </div>
-            `;
-          };
-
-          const renderTopFuzzyCard = () => {
-            if (!topFuzzyNode) return '';
-            const crumb = getNodeBreadcrumb(topFuzzyNode);
-            const micro = topFuzzyEntry.micro_step || topFuzzyNode.next_micro_step || '';
-            return `
-              <div class="top2-card track-fuzzy" id="top2-fuzzy-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span class="meta-tag-chip amber">模糊推进</span>
-                    ${formatScheduleBadgesHtml(topFuzzyNode)}
-                  </div>
-                  <span style="font-size:11px;color:var(--ink-muted);">${FOREST_STATUS_META[topFuzzyNode.status]?.label || '未进行'}</span>
-                </div>
-                <div role="button" tabindex="0" data-open-node="${esc(topFuzzyNode.id)}" style="cursor:pointer;">
-                  ${crumb ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${esc(crumb)} ›</div>` : ''}
-                  <div style="font-size:15px;font-weight:600;color:var(--ink);line-height:1.45;">${esc(topFuzzyNode.short_title)}</div>
-                  ${micro ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px;line-height:1.5;">下一步：${esc(micro)}</div>` : ''}
-                  ${topFuzzyEntry.reason ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:5px;">✦ ${esc(topFuzzyEntry.reason)}</div>` : ''}
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft);">
-                  <button type="button" class="btn btn-soft btn-xs" data-open-node="${esc(topFuzzyNode.id)}">直达节点推进</button>
-                  <button type="button" class="btn-ghost btn-xs" data-skip-id="${esc(topFuzzyNode.id)}" data-skip-track="fuzzy" style="color:var(--ink-muted);">现在不想做，换一个</button>
-                </div>
+              <div role="button" tabindex="0" data-rec-open="${esc(topClearNode.id)}" style="cursor:pointer;">
+                ${crumb ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${esc(crumb)} ›</div>` : ''}
+                <div style="font-size:15px;font-weight:600;color:var(--ink);line-height:1.45;">${esc(topClearNode.short_title)}</div>
+                ${topClearNode.clear_spec?.resume_note ? `
+                  <div style="font-size:12px;color:var(--sage);margin-top:4px;">断点：${esc(topClearNode.clear_spec.resume_note)}</div>
+                ` : (steps.length > 0 ? `
+                  <div style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">进度 ${doneSteps}/${steps.length} · ${esc((steps.find(s => !s.done) || steps[0]).text)}</div>
+                ` : '')}
+                ${topClearEntry.reason ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">✦ ${esc(topClearEntry.reason)}</div>` : ''}
               </div>
-            `;
-          };
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft);">
+                <button type="button" class="btn btn-sage-soft btn-xs" data-rec-open="${esc(topClearNode.id)}">打开执行卡</button>
+                <button type="button" class="btn-ghost btn-xs" data-rec-skip="${esc(topClearNode.id)}" data-rec-track="clear" style="color:var(--ink-muted);">换一个</button>
+              </div>
+            </div>
+          `;
+        };
 
-          container.innerHTML = `
-            ${topHeaderHtml}
+        const renderTopFuzzyCard = () => {
+          if (!topFuzzyNode) return '';
+          const crumb = getNodeBreadcrumb(topFuzzyNode);
+          const micro = topFuzzyEntry.micro_step || topFuzzyNode.next_micro_step || '';
+          return `
+            <div class="top2-card track-fuzzy" id="top2-fuzzy-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="meta-tag-chip amber">模糊推进</span>
+                  ${formatScheduleBadgesHtml(topFuzzyNode)}
+                </div>
+                <span style="font-size:11px;color:var(--ink-muted);">${FOREST_STATUS_META[topFuzzyNode.status]?.label || '未进行'}</span>
+              </div>
+              <div role="button" tabindex="0" data-rec-open="${esc(topFuzzyNode.id)}" style="cursor:pointer;">
+                ${crumb ? `<div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">${esc(crumb)} ›</div>` : ''}
+                <div style="font-size:15px;font-weight:600;color:var(--ink);line-height:1.45;">${esc(topFuzzyNode.short_title)}</div>
+                ${micro ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px;line-height:1.5;">下一步：${esc(micro)}</div>` : ''}
+                ${topFuzzyEntry.reason ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">✦ ${esc(topFuzzyEntry.reason)}</div>` : ''}
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft);">
+                <button type="button" class="btn btn-soft btn-xs" data-rec-open="${esc(topFuzzyNode.id)}">去推进</button>
+                <button type="button" class="btn-ghost btn-xs" data-rec-skip="${esc(topFuzzyNode.id)}" data-rec-track="fuzzy" style="color:var(--ink-muted);">换一个</button>
+              </div>
+            </div>
+          `;
+        };
 
-            <!-- Collapsible Trigger-Before State & Device Picker -->
-            <div class="rec-bar-wrap" id="for-rec-bar">
-              <button type="button" class="rec-bar-trigger" id="btn-rec-toggle" aria-expanded="${recOpen ? 'true' : 'false'}">
-                <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                  <span style="color:var(--sage);font-weight:600;">${ICONS.sparkle} AI 推荐</span>
-                  <span style="color:var(--ink-muted);font-size:12px;">· ${esc(moodLabel)}${mobileOnly ? ' · 仅手机' : ''}</span>
-                </div>
-                <span style="font-size:12px;color:var(--sage);font-weight:500;flex-shrink:0;">${recOpen ? '收起' : '选状态重排 ▾'}</span>
-              </button>
-              <div class="rec-bar-panel ${recOpen ? '' : 'hidden'}" id="rec-bar-panel">
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  ${['quick', 'focus', 'think'].map(k => `
-                    <button type="button" class="preset-chip ${mood === k ? 'active' : ''}" data-rec-mood="${k}">${REC_MOOD_META[k].label}</button>
-                  `).join('')}
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                  <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-secondary);cursor:pointer;">
-                    <input type="checkbox" id="chk-rec-mobile" ${mobileOnly ? 'checked' : ''} style="accent-color:var(--sage);width:15px;height:15px;" />
-                    <span>仅看手机可做</span>
-                  </label>
-                  <button type="button" class="btn btn-primary btn-xs" id="btn-rec-run" ${state.forest.recLoading ? 'disabled' : ''}>
-                    ${ICONS.sparkle} <span>${state.forest.recLoading ? 'AI 排序中...' : '生成双轨推荐'}</span>
-                  </button>
-                </div>
+        openModal(`
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h3 style="margin:0;font-size:16px;font-weight:600;">问题解决推荐</h3>
+              <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+            </div>
+
+            <!-- Compact State Selector -->
+            <div class="card-soft" style="padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${['quick', 'focus', 'think'].map(k => `
+                  <button type="button" class="preset-chip ${mood === k ? 'active' : ''}" data-rec-mood="${k}">${REC_MOOD_META[k].short}</button>
+                `).join('')}
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-secondary);cursor:pointer;">
+                  <input type="checkbox" id="chk-rec-mobile" ${mobileOnly ? 'checked' : ''} style="accent-color:var(--sage);width:15px;height:15px;" />
+                  <span>仅手机可做</span>
+                </label>
+                <button type="button" class="btn btn-primary btn-xs" id="btn-rec-run" ${state.forest.recLoading ? 'disabled' : ''}>
+                  ${ICONS.sparkle} <span>${state.forest.recLoading ? 'AI 推荐中...' : 'AI 按状态重排'}</span>
+                </button>
               </div>
             </div>
 
             ${staleClears.length > 0 ? `
-              <button type="button" class="card-soft" id="btn-all-stale-diag" style="width:100%;text-align:left;padding:10px 13px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);">
-                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.45;">有 ${staleClears.length} 项清晰事项多次跳过或静置超 30 天，点此温和梳理</span>
+              <button type="button" class="card-soft" id="btn-rec-stale-diag" style="width:100%;text-align:left;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);">
+                <span style="font-size:12px;color:var(--ink-secondary);">${staleClears.length} 项清晰问题多次跳过或久未动</span>
                 <span style="font-size:12px;color:var(--sage);font-weight:500;flex-shrink:0;">梳理 ›</span>
               </button>
             ` : ''}
 
             ${(!topClearNode && !topFuzzyNode) ? `
-              <div class="card-soft" style="text-align:center;padding:34px 16px;font-size:13px;color:var(--ink-muted);">
-                ${mobileOnly ? '当前筛选（仅看手机可做）下暂无匹配事项，可取消勾选看看全部。' : '还没有活跃问题，点右上角「+ 新建问题」随手记下第一句。'}
+              <div class="card-soft" style="text-align:center;padding:28px 14px;font-size:13px;color:var(--ink-muted);">
+                ${mobileOnly ? '暂无匹配的手机可做事项' : '暂无活跃问题'}
               </div>
             ` : `
-              <div style="font-size:11.5px;font-weight:600;color:var(--ink-muted);margin:0 0 8px 2px;">
-                双轨 Top-2 置顶（1 清晰执行 + 1 模糊推进）
-              </div>
-              <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+              <div style="display:flex;flex-direction:column;gap:10px;">
                 ${renderTopClearCard()}
                 ${renderTopFuzzyCard()}
               </div>
 
               ${fallbackItems.length > 0 ? `
-                <details open style="margin-bottom:12px;">
-                  <summary class="settings-collapse-summary" style="font-size:12px;font-weight:600;color:var(--ink-muted);margin-bottom:8px;padding:2px;">
-                    <span>候补行动池（${fallbackItems.length}）</span>
+                <details class="card-soft" style="padding:9px 11px;">
+                  <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
+                    <span>更多候补（${fallbackItems.length}）</span>
                     <span>${ICONS.chevronRight}</span>
                   </summary>
-                  <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
                     ${fallbackItems.map(item => {
                       const n = item.node;
                       const st = FOREST_STATUS_META[n.status] || FOREST_STATUS_META.todo;
-                      const crumb = getNodeBreadcrumb(n);
                       return `
-                        <div role="button" tabindex="0" class="forest-list-node ${item.track === 'clear' ? 'is-clear' : ''}" data-open-node="${esc(n.id)}" style="margin-bottom:0;padding:11px 13px;">
+                        <div role="button" tabindex="0" class="forest-list-node ${item.track === 'clear' ? 'is-clear' : ''}" data-rec-open="${esc(n.id)}" style="margin-bottom:0;padding:9px 11px;">
                           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                              <span class="status-dot ${st.dotClass}" title="${st.label}"></span>
-                              <div style="min-width:0;flex:1;">
-                                ${crumb ? `<div style="font-size:10.5px;color:var(--ink-muted);">${esc(crumb)} ›</div>` : ''}
-                                <div class="line-clamp-1" style="font-size:13.5px;font-weight:500;color:var(--ink);">${esc(n.short_title)}</div>
-                              </div>
+                            <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+                              <span class="status-dot ${st.dotClass}"></span>
+                              <span class="line-clamp-1" style="font-size:13px;font-weight:500;color:var(--ink);">${esc(n.short_title)}</span>
                             </div>
                             <span class="meta-tag-chip ${item.track === 'clear' ? 'sage' : 'amber'}" style="flex-shrink:0;">${item.track === 'clear' ? '清晰' : '模糊'}</span>
                           </div>
-                          ${(item.reason || formatScheduleBadgesHtml(n)) ? `
-                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;padding-left:17px;">
-                              ${formatScheduleBadgesHtml(n)}
-                              ${item.reason ? `<span class="line-clamp-1" style="font-size:11.5px;color:var(--ink-muted);">${esc(item.reason)}</span>` : ''}
-                            </div>
-                          ` : ''}
                         </div>
                       `;
                     }).join('')}
@@ -11205,92 +11304,121 @@ ${domainRule}
                 </details>
               ` : ''}
             `}
-          `;
+          </div>
+        `);
 
-          wireForestCommonTabs(container);
+        document.getElementById('m-close').onclick = closeModal;
 
-          const recToggle = document.getElementById('btn-rec-toggle');
-          if (recToggle) {
-            recToggle.onclick = () => {
-              state.forest.recPanelOpen = !state.forest.recPanelOpen;
-              const p = document.getElementById('rec-bar-panel');
-              if (p) p.classList.toggle('hidden', !state.forest.recPanelOpen);
-              recToggle.setAttribute('aria-expanded', state.forest.recPanelOpen ? 'true' : 'false');
-              const spanR = recToggle.querySelector('span:last-child');
-              if (spanR) spanR.textContent = state.forest.recPanelOpen ? '收起' : '选状态重排 ▾';
-            };
-          }
-          container.querySelectorAll('[data-rec-mood]').forEach(btn => {
-            btn.onclick = () => {
-              state.forest.recMood = btn.getAttribute('data-rec-mood');
-              renderForestTab();
-            };
-          });
-          const mobileChk = document.getElementById('chk-rec-mobile');
-          if (mobileChk) {
-            mobileChk.onchange = () => {
-              state.forest.recMobileOnly = mobileChk.checked;
-              renderForestTab();
-            };
-          }
-          const recRunBtn = document.getElementById('btn-rec-run');
-          if (recRunBtn) {
-            recRunBtn.onclick = async () => {
-              if (!isAiConfigured()) {
-                const fb = buildLocalActionRecPlan(state.forest.recMood, state.forest.recMobileOnly);
-                state.prefs.ignition_cache = { ...(state.prefs.ignition_cache || {}), action_rec_v3: fb };
-                persistUserCache();
-                state.forest.recPanelOpen = false;
-                renderForestTab();
-                showToast('已按本地状态与耗时重新排定 Top-2');
-                return;
-              }
-              state.forest.recLoading = true;
-              renderForestTab();
-              try {
-                await aiRankActionQueue(state.forest.recMood, state.forest.recMobileOnly);
-                state.forest.recPanelOpen = false;
-                showToast('AI 已根据当下状态刷新双轨 Top-2');
-              } catch (err) {
-                showToast(err.message || 'AI 推荐排序失败', 4000);
-              } finally {
-                state.forest.recLoading = false;
-                renderForestTab();
-              }
-            };
-          }
-
-          const staleBtn = document.getElementById('btn-all-stale-diag');
-          if (staleBtn && staleClears[0]) {
-            staleBtn.onclick = () => {
-              const first = staleClears[0];
-              const isSkip = normalizeAiSchedule(first.ai_schedule).skip_count >= 3;
-              openGentleDiagnosisModal(first, isSkip ? 'skip' : 'stale');
-            };
-          }
-
-          container.querySelectorAll('[data-open-node]').forEach(el => {
-            el.onclick = () => {
-              const n = state.forestNodes.find(x => x.id === el.getAttribute('data-open-node'));
-              if (n) openForestNodeDrawer(n);
-            };
-          });
-          container.querySelectorAll('[data-skip-id]').forEach(btn => {
-            btn.onclick = (e) => {
-              e.stopPropagation();
-              const nid = btn.getAttribute('data-skip-id');
-              const trk = btn.getAttribute('data-skip-track');
-              const res = recordNodeSkipAndRotate(nid, trk);
-              renderForestTab();
-              if (res.shouldDiagnose && res.node) {
-                openGentleDiagnosisModal(res.node, 'skip');
-              } else {
-                showToast('已降低权重并换上一项');
-              }
-            };
-          });
-          return;
+        document.querySelectorAll('[data-rec-mood]').forEach(btn => {
+          btn.onclick = () => {
+            state.forest.recMood = btn.getAttribute('data-rec-mood');
+            openProblemRecommendModal();
+          };
+        });
+        const mobileChk = document.getElementById('chk-rec-mobile');
+        if (mobileChk) {
+          mobileChk.onchange = () => {
+            state.forest.recMobileOnly = mobileChk.checked;
+            openProblemRecommendModal();
+          };
         }
+        const recRunBtn = document.getElementById('btn-rec-run');
+        if (recRunBtn) {
+          recRunBtn.onclick = async () => {
+            if (!isAiConfigured()) {
+              const fb = buildLocalActionRecPlan(state.forest.recMood, state.forest.recMobileOnly);
+              state.prefs.ignition_cache = { ...(state.prefs.ignition_cache || {}), action_rec_v3: fb };
+              persistUserCache();
+              openProblemRecommendModal();
+              showToast('已按当前状态重新排序');
+              return;
+            }
+            state.forest.recLoading = true;
+            openProblemRecommendModal();
+            try {
+              await aiRankActionQueue(state.forest.recMood, state.forest.recMobileOnly);
+              showToast('已按状态刷新推荐');
+            } catch (err) {
+              showToast(err.message || 'AI 推荐失败', 3800);
+            } finally {
+              state.forest.recLoading = false;
+              if (isModalOpen()) openProblemRecommendModal();
+            }
+          };
+        }
+
+        const staleBtn = document.getElementById('btn-rec-stale-diag');
+        if (staleBtn && staleClears[0]) {
+          staleBtn.onclick = () => {
+            const first = staleClears[0];
+            const isSkip = normalizeAiSchedule(first.ai_schedule).skip_count >= 3;
+            openGentleDiagnosisModal(first, isSkip ? 'skip' : 'stale');
+          };
+        }
+
+        document.querySelectorAll('[data-rec-open]').forEach(el => {
+          el.onclick = () => {
+            const n = state.forestNodes.find(x => x.id === el.getAttribute('data-rec-open'));
+            if (!n) return;
+            if (n.problem_mode === 'clear') {
+              state.forest.tab = 'clear';
+              renderForestTab();
+              openForestNodeDrawer(n);
+            } else {
+              const root = getRootProblemForNode(n.id) || n;
+              state.forest.tab = 'fuzzy';
+              state.forest.selectedRootId = root.id;
+              state.forest.highlightNodeId = n.id;
+              state.forest.highlightUntil = Date.now() + 3600;
+              closeModal();
+              centerForestViewport(getForestSubtreeNodes(root.id), n.id, true);
+              renderForestTab();
+              openForestNodeDrawer(n);
+            }
+          };
+        });
+
+        document.querySelectorAll('[data-rec-skip]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const nid = btn.getAttribute('data-rec-skip');
+            const trk = btn.getAttribute('data-rec-track');
+            const res = recordNodeSkipAndRotate(nid, trk);
+            if (res.shouldDiagnose && res.node) {
+              openGentleDiagnosisModal(res.node, 'skip');
+            } else {
+              openProblemRecommendModal();
+              showToast('已换上一项');
+            }
+          };
+        });
+      }
+
+      function renderForestTab() {
+        const container = document.getElementById('view-forest');
+        if (!container) return;
+
+        // Only 2 tabs: 模糊问题 | 清晰问题 (Removed 全部问题)
+        const curTab = state.forest.tab === 'clear' ? 'clear' : 'fuzzy';
+        state.forest.tab = curTab;
+        state.forest.viewMode = 'canvas';
+
+        // Row 1: Title + [+ 新建问题] [问题解决推荐]
+        // Row 2: [模糊问题 | 清晰问题]
+        const topHeaderHtml = `
+          <div class="page-header" style="margin-bottom:10px;gap:8px;">
+            <h1 class="page-title" style="flex-shrink:0;">问题森林</h1>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-primary btn-xs" id="btn-for-new" style="white-space:nowrap;">+ 新建问题</button>
+              <button type="button" class="btn btn-sage-soft btn-xs" id="btn-for-recommend" style="white-space:nowrap;">${ICONS.sparkle} <span>问题解决推荐</span></button>
+            </div>
+          </div>
+
+          <div class="seg-bar" style="margin-bottom:10px;" role="tablist" aria-label="问题森林视图切换">
+            <button type="button" class="seg-btn ${curTab === 'fuzzy' ? 'active' : ''}" data-for-tab="fuzzy">模糊问题</button>
+            <button type="button" class="seg-btn ${curTab === 'clear' ? 'active' : ''}" data-for-tab="clear">清晰问题</button>
+          </div>
+        `;
 
         // ---------------- VIEW 3: 清晰问题 (Linear Low-Friction Execution Cards) ----------------
         if (curTab === 'clear') {
@@ -11309,7 +11437,7 @@ ${domainRule}
             ${topHeaderHtml}
             ${activeClears.length === 0 ? `
               <div class="card-soft" style="text-align:center;padding:34px 16px;font-size:13px;color:var(--ink-muted);margin-bottom:12px;">
-                暂无进行中或待做的清晰问题。点右上角「+ 新建问题」或把模糊树中想透的节点封成清晰卡。
+                暂无清晰问题，点右上角「+ 新建问题」添加。
               </div>
             ` : `
               <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:14px;">
@@ -11471,7 +11599,7 @@ ${domainRule}
           <div class="reorg-preview-bar anim-up">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <div style="font-size:13px;font-weight:600;color:var(--terra);">
-                ✦ 内阁整理脉络预演（画布虚线预览 · 允许并列）
+                ✦ 整理脉络预览（虚线）
               </div>
               <div class="seg-bar" style="margin:0;padding:2px;width:auto;">
                 <button type="button" class="seg-btn ${plan.mode === 'before' ? 'active' : ''}" data-reorg-mode="before" style="padding:4px 10px;font-size:12px;">整理前</button>
@@ -11514,22 +11642,40 @@ ${domainRule}
           ? state.forest.highlightNodeId
           : null;
 
-        // Main Workspace: Canvas (树结构展示) vs Single-Tree Indented List (列表结构展示)
+        // Main Workspace: Tree Canvas ONLY (with Special Desire Crown Shape perched on Root Node!)
         let workspaceHtml = '';
         if (!activeRoot) {
           workspaceHtml = `
             <div class="card-soft" style="text-align:center;padding:36px 16px;font-size:13px;color:var(--ink-muted);">
-              还没有模糊问题树，点右上角「+ 新建问题」立下第一个探索课题。
+              暂无模糊问题，点右上角「+ 新建问题」创建。
             </div>
           `;
-        } else if (state.forest.viewMode === 'canvas') {
-          const svgContent = renderForestSvgEdges(effNodes);
+        } else {
+          const rootEff = effNodes.find(n => n.id === activeRoot.id) || activeRoot;
+          const rootX = Number(rootEff.pos_x) || 80;
+          const rootY = Number(rootEff.pos_y) || 120;
+          const crownText = activeCover
+            ? (activeCover.use_polished && activeCover.polished_text ? activeCover.polished_text : activeCover.raw_text)
+            : '';
+          const desireCrownHtml = `
+            <div class="forest-desire-crown ${activeCover ? '' : 'is-empty'}" id="forest-desire-crown"
+              role="button" tabindex="0" title="${activeCover ? '点击编辑渴望' : '点击添加渴望'}"
+              style="left:${rootX + 98}px;top:${rootY - 22}px;">
+              <span class="forest-desire-crown-star">✦</span>
+              <span class="forest-desire-crown-text">${activeCover ? esc(crownText) : '添加渴望'}</span>
+              ${coverAnchors.length > 1 ? `
+                <button type="button" class="forest-desire-crown-cycle" id="btn-crown-cycle" title="切换渴望">${coverIdx + 1}/${coverAnchors.length} ↻</button>
+              ` : ''}
+            </div>
+          `;
+
+          const svgContent = renderForestSvgEdges(effNodes, activeRoot.id);
           const cardsHtml = effNodes.map(n => {
             const isObs = n.node_kind === 'observation';
             const isClear = !isObs && n.problem_mode === 'clear';
             const st = FOREST_STATUS_META[n.status] || FOREST_STATUS_META.todo;
             const x = Number(n.pos_x) || 80;
-            const y = Number(n.pos_y) || 80;
+            const y = Number(n.pos_y) || 120;
             const roleClasses = [
               n.is_meta ? 'is-meta' : '',
               isObs ? 'is-observation' : '',
@@ -11551,9 +11697,9 @@ ${domainRule}
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13px;font-weight:500;color:var(--ink);line-height:1.45;word-break:break-word;${isObs && n.is_refuted ? 'text-decoration:line-through;' : ''}">${esc(n._effShortTitle)}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">
-                      ${isObs ? `<span style="font-size:10px;color:#9A6421;">${n.is_refuted ? '已推翻观察' : '观察认识'}</span>` : ''}
-                      ${isClear ? `<span style="font-size:10px;color:var(--sage);font-weight:600;">清晰卡</span>` : ''}
-                      ${n.is_frozen ? `<span style="font-size:10px;color:var(--ink-muted);">已收敛冻结</span>` : ''}
+                      ${isObs ? `<span style="font-size:10px;color:#9A6421;">${n.is_refuted ? '已推翻' : '观察'}</span>` : ''}
+                      ${isClear ? `<span style="font-size:10px;color:var(--sage);font-weight:600;">执行卡</span>` : ''}
+                      ${n.is_frozen ? `<span style="font-size:10px;color:var(--ink-muted);">已冻结</span>` : ''}
                       ${n._reorgNote ? `<span style="font-size:10px;color:var(--terra);">${esc(n._reorgNote)}</span>` : ''}
                     </div>
                   </div>
@@ -11566,89 +11712,28 @@ ${domainRule}
             <div class="forest-canvas-shell" id="forest-canvas-shell">
               <div class="forest-viewport" id="forest-viewport" style="transform:translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale});">
                 <svg class="forest-svg" id="forest-svg">${svgContent}</svg>
+                ${desireCrownHtml}
                 ${cardsHtml}
               </div>
               <div class="forest-canvas-controls">
                 <button type="button" class="btn-ghost btn-xs" id="btn-fc-zoom-out" title="缩小">−</button>
                 <span id="fc-zoom-label" style="font-size:11px;color:var(--ink-muted);padding:0 4px;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums;">${Math.round(state.forest.scale * 100)}%</span>
                 <button type="button" class="btn-ghost btn-xs" id="btn-fc-zoom-in" title="放大">+</button>
-                <button type="button" class="btn-ghost btn-xs" id="btn-fc-layout" title="自动整理间距">排布</button>
+                <button type="button" class="btn-ghost btn-xs" id="btn-fc-layout" title="自动排布">排布</button>
                 <button type="button" class="btn-ghost btn-xs" id="btn-fc-center" title="居中视角">居中</button>
               </div>
             </div>
           `;
-        } else {
-          // Focused Single-Tree Indented List (列表结构展示)
-          const idSet = new Set(effNodes.map(x => x.id));
-          const childrenByParent = new Map();
-          const treeRoots = [];
-          effNodes.forEach(n => {
-            if (n._effParentId && idSet.has(n._effParentId)) {
-              if (!childrenByParent.has(n._effParentId)) childrenByParent.set(n._effParentId, []);
-              childrenByParent.get(n._effParentId).push(n);
-            } else {
-              treeRoots.push(n);
-            }
-          });
-
-          const rows = [];
-          const visited = new Set();
-          function walk(node, depth) {
-            if (visited.has(node.id)) return;
-            visited.add(node.id);
-            const isObs = node.node_kind === 'observation';
-            const isClear = !isObs && node.problem_mode === 'clear';
-            const st = FOREST_STATUS_META[node.status] || FOREST_STATUS_META.todo;
-            const indent = Math.min(depth * 18, 54);
-            const roleClasses = [
-              node.is_meta ? 'is-meta' : '',
-              isObs ? 'is-observation' : '',
-              isClear ? 'is-clear' : '',
-              node.is_frozen ? 'is-frozen' : '',
-              (isObs && node.is_refuted) ? 'is-refuted' : '',
-              (activeHighlightId && node.id === activeHighlightId) ? 'focus-highlight' : ''
-            ].filter(Boolean).join(' ');
-            rows.push(`
-              <div role="button" tabindex="0" class="forest-list-node ${roleClasses}"
-                data-flist-id="${esc(node.id)}"
-                style="margin-left:${indent}px;${node._reorgChanged ? 'border-style:dashed;border-color:var(--terra);' : ''}">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                    ${isObs
-                      ? `<span style="font-size:13px;color:#9A6421;flex-shrink:0;" title="观察认识">◎</span>`
-                      : `<span class="status-dot ${st.dotClass}" title="${st.label}"></span>`
-                    }
-                    <span style="font-size:14px;font-weight:${depth === 0 ? '600' : '500'};color:var(--ink);line-height:1.45;${isObs && node.is_refuted ? 'text-decoration:line-through;' : ''}">${esc(node._effShortTitle)}</span>
-                  </div>
-                  <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                </div>
-                ${(isObs || isClear || node.is_frozen || node._effParallelGroup || node._reorgNote) ? `
-                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding-left:17px;">
-                    ${isObs ? `<span class="meta-tag-chip amber">${node.is_refuted ? '已推翻留档' : '观察认识'}</span>` : ''}
-                    ${isClear ? `<span class="meta-tag-chip sage">清晰执行卡</span>` : ''}
-                    ${node.is_frozen ? `<span class="meta-tag-chip">已随父节点收敛冻结</span>` : ''}
-                    ${node._effParallelGroup ? `<span style="font-size:11px;padding:1px 7px;border-radius:999px;background:var(--sage-soft);color:var(--sage);">并列 · ${esc(formatParallelGroupLabel(node._effParallelGroup))}</span>` : ''}
-                    ${node._reorgNote ? `<span style="font-size:11px;color:var(--terra);">${esc(node._reorgNote)}</span>` : ''}
-                  </div>
-                ` : ''}
-              </div>
-            `);
-            (childrenByParent.get(node.id) || []).forEach(child => walk(child, depth + 1));
-          }
-          treeRoots.forEach(r => walk(r, 0));
-          effNodes.forEach(n => { if (!visited.has(n.id)) walk(n, 0); });
-
-          workspaceHtml = `<div style="flex:1;">${rows.join('')}</div>`;
         }
 
         container.innerHTML = `
           ${topHeaderHtml}
 
           ${roots.length > 0 ? `
-            <!-- Single Compact Row: [当前问题: xxx ▾] + [树结构展示 ▾ / 列表结构展示 ▾] -->
-            <div class="forest-inline-toolbar">
-              <div class="prob-picker-wrap" id="for-prob-picker-wrap" style="flex:1;min-width:0;">
-                <button type="button" class="prob-picker-trigger" id="btn-for-prob-toggle" aria-expanded="${pickerOpen ? 'true' : 'false'}" style="padding:9px 11px;">
+            <!-- Second Compact Row: [当前问题: xxx ▾] + [整理脉络] (No view-mode select, No separate desire row!) -->
+            <div class="forest-inline-toolbar" style="margin-bottom:10px;">
+              <div class="prob-picker-wrap" id="for-prob-picker-wrap" style="flex:1;min-width:0;margin-bottom:0;">
+                <button type="button" class="prob-picker-trigger" id="btn-for-prob-toggle" aria-expanded="${pickerOpen ? 'true' : 'false'}" style="padding:8px 11px;">
                   <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
                     <span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--surface-soft);color:var(--ink-secondary);flex-shrink:0;">当前问题</span>
                     <span class="line-clamp-1" style="font-size:13.5px;font-weight:600;color:var(--ink);">${esc(activeRoot?.short_title || '选择问题')}</span>
@@ -11674,39 +11759,9 @@ ${domainRule}
                 ` : ''}
               </div>
 
-              <select id="for-view-select" class="select" aria-label="问题树展示模式" style="width:auto;flex-shrink:0;font-size:12.5px;padding:8px 28px 8px 10px;border-radius:var(--radius-md);background-color:var(--surface);">
-                <option value="canvas" ${state.forest.viewMode === 'canvas' ? 'selected' : ''}>树结构展示</option>
-                <option value="list" ${state.forest.viewMode === 'list' ? 'selected' : ''}>列表结构展示</option>
-              </select>
-            </div>
-          ` : ''}
-
-          ${activeRoot ? `
-            <!-- Tree-Top Desire Anchor Cover Card (Strictly Isolated per Top-Level Root Problem, Button = 编辑) -->
-            <div class="forest-cover" id="forest-cover-card">
-              ${activeCover ? `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                  <span style="font-size:11px;font-weight:600;color:var(--sage);">✦ 渴望来源</span>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    ${coverAnchors.length > 1 ? `
-                      <button type="button" class="btn-ghost btn-xs" id="btn-fcover-prev" style="padding:2px 5px;min-height:24px;" aria-label="上一条">${ICONS.chevronLeft}</button>
-                      <span style="font-size:11px;color:var(--ink-muted);font-variant-numeric:tabular-nums;">${coverIdx + 1}/${coverAnchors.length}</span>
-                      <button type="button" class="btn-ghost btn-xs" id="btn-fcover-next" style="padding:2px 5px;min-height:24px;" aria-label="下一条">${ICONS.chevronRight}</button>
-                    ` : ''}
-                    <button type="button" class="btn-ghost btn-xs" id="btn-fcover-manage" style="padding:2px 7px;min-height:24px;">编辑</button>
-                  </div>
-                </div>
-                <p style="margin:0;font-size:14px;line-height:1.6;color:var(--ink);">${esc(activeCover.use_polished && activeCover.polished_text ? activeCover.polished_text : activeCover.raw_text)}</p>
-              ` : `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                  <span id="fcover-empty-text" style="font-size:13px;color:var(--ink-muted);line-height:1.5;">
-                    「${esc(activeRoot.short_title)}」暂无专属渴望
-                  </span>
-                  <button type="button" class="btn btn-sage-soft btn-xs" id="btn-fcover-add-tree">
-                    编辑
-                  </button>
-                </div>
-              `}
+              <button type="button" class="btn btn-soft btn-xs" id="btn-for-reorg" style="flex-shrink:0;white-space:nowrap;min-height:38px;padding:0 11px;" ${state.forest.reorgLoading ? 'disabled' : ''}>
+                ${ICONS.sparkle} <span>${state.forest.reorgLoading ? '整理中...' : '整理脉络'}</span>
+              </button>
             </div>
           ` : ''}
 
@@ -11715,25 +11770,6 @@ ${domainRule}
         `;
 
         wireForestCommonTabs(container);
-
-        // View mode dropdown (树结构展示 / 列表结构展示)
-        const viewSel = document.getElementById('for-view-select');
-        if (viewSel) {
-          viewSel.onchange = () => {
-            state.forest.viewMode = viewSel.value === 'canvas' ? 'canvas' : 'list';
-            state.forest.viewModeUserPicked = true;
-            renderForestTab();
-            if (state.forest.viewMode === 'canvas' && activeRoot) {
-              requestAnimationFrame(() => {
-                centerForestViewport(getForestSubtreeNodes(activeRoot.id));
-                const vp = document.getElementById('forest-viewport');
-                const zl = document.getElementById('fc-zoom-label');
-                if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
-                if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
-              });
-            }
-          };
-        }
 
         // Collapsible Top-Level Problem Picker
         const forPickerToggle = document.getElementById('btn-for-prob-toggle');
@@ -11750,7 +11786,7 @@ ${domainRule}
             state.forest.selectedRootId = rid;
             state.forest.pickerOpen = false;
             const subset = getForestSubtreeNodes(rid);
-            if (state.forest.viewMode === 'canvas') centerForestViewport(subset);
+            centerForestViewport(subset, null, true);
             renderForestTab();
           };
         });
@@ -11766,27 +11802,25 @@ ${domainRule}
         };
         document.addEventListener('click', window.__neihuaForPickerOutside);
 
-        // Tree-top Desire Anchor cover controls -> opens true Desire Editor modal
-        const prevCover = document.getElementById('btn-fcover-prev');
-        const nextCover = document.getElementById('btn-fcover-next');
-        if (prevCover) {
-          prevCover.onclick = () => {
-            state.forest.coverIndexByTree[coverKey] = coverIdx - 1;
-            renderForestTab();
+        // Root Desire Crown click (Edit) + multi-desire cycle button
+        const crownEl = document.getElementById('forest-desire-crown');
+        if (crownEl && activeRoot) {
+          crownEl.onclick = (e) => {
+            if (e.target.closest('#btn-crown-cycle')) return;
+            e.stopPropagation();
+            openDesireEditorModal(activeRoot);
           };
         }
-        if (nextCover) {
-          nextCover.onclick = () => {
+        const crownCycleBtn = document.getElementById('btn-crown-cycle');
+        if (crownCycleBtn) {
+          crownCycleBtn.onclick = (e) => {
+            e.stopPropagation();
             state.forest.coverIndexByTree[coverKey] = coverIdx + 1;
             renderForestTab();
           };
         }
-        const fcoverManageBtn = document.getElementById('btn-fcover-manage');
-        if (fcoverManageBtn && activeRoot) fcoverManageBtn.onclick = () => openDesireEditorModal(activeRoot);
-        const fcoverAddTreeBtn = document.getElementById('btn-fcover-add-tree');
-        if (fcoverAddTreeBtn && activeRoot) fcoverAddTreeBtn.onclick = () => openDesireEditorModal(activeRoot);
 
-        // AI Cabinet Reorganize Forest -> Opens Prompt Modal FIRST (zero first-level prompt clutter!)
+        // AI Reorganize Forest
         const reorgBtn = document.getElementById('btn-for-reorg');
         if (reorgBtn) {
           reorgBtn.onclick = () => openReorgPromptModal(visibleNodes);
@@ -11813,7 +11847,7 @@ ${domainRule}
             trackActivity('forest', 'reorg_decision', null, { decision: 'rejected', proposed_count: count, adopted_count: 0 });
             trackActivity('cabinet', 'ai_decision', null, { feature: 'forest_reorg', decision: 'rejected' });
             renderForestTab();
-            showToast('已一键驳回，画布保留原状');
+            showToast('已保留原状');
           };
           document.getElementById('btn-reorg-commit').onclick = () => {
             const chosen = plan.proposals.filter(p => p.selected);
@@ -11850,34 +11884,22 @@ ${domainRule}
             });
             scheduleIgnitionPreheat();
             renderForestTab();
-            showToast(`已批红应用 ${applied} 条脉络整理`);
+            showToast(`已应用 ${applied} 条调整`);
           };
         }
 
-        // Canvas Interactions OR List Clicks
-        if (state.forest.viewMode === 'canvas') {
-          wireForestCanvasInteractions(effNodes);
-          if (activeHighlightId) {
+        // Always wire interactive Tree Canvas & frame cleanly on first mount / tree switch
+        if (activeRoot) {
+          wireForestCanvasInteractions(effNodes, activeRoot.id);
+          if (activeHighlightId || state.forest._lastCenteredRootId !== activeRoot.id) {
+            state.forest._lastCenteredRootId = activeRoot.id;
             requestAnimationFrame(() => {
-              centerForestViewport(effNodes, activeHighlightId);
+              centerForestViewport(effNodes, activeHighlightId || null, true);
               const vp = document.getElementById('forest-viewport');
               const zl = document.getElementById('fc-zoom-label');
               if (vp) vp.style.transform = `translate(${state.forest.panX}px, ${state.forest.panY}px) scale(${state.forest.scale})`;
               if (zl) zl.textContent = `${Math.round(state.forest.scale * 100)}%`;
             });
-          }
-        } else {
-          container.querySelectorAll('[data-flist-id]').forEach(el => {
-            el.onclick = () => {
-              const node = state.forestNodes.find(n => n.id === el.getAttribute('data-flist-id'));
-              if (node) openForestNodeDrawer(node);
-            };
-          });
-          if (activeHighlightId) {
-            const targetEl = container.querySelector(`[data-flist-id="${CSS.escape(activeHighlightId)}"]`);
-            if (targetEl) {
-              requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-            }
           }
         }
       }
@@ -11894,15 +11916,20 @@ ${domainRule}
         if (newBtn) {
           newBtn.onclick = () => openMinimalForestNodeModal({
             mode: 'root',
-            defaultProblemMode: isAiConfigured() ? 'auto' : (state.forest.tab === 'clear' ? 'clear' : 'fuzzy')
+            defaultProblemMode: state.forest.tab === 'clear' ? 'clear' : 'fuzzy'
           });
+        }
+        const recBtn = document.getElementById('btn-for-recommend');
+        if (recBtn) {
+          recBtn.onclick = () => openProblemRecommendModal();
         }
       }
 
-      function wireForestCanvasInteractions(effNodes) {
+      function wireForestCanvasInteractions(effNodes, crownRootId = null) {
         const shell = document.getElementById('forest-canvas-shell');
         const viewport = document.getElementById('forest-viewport');
         const svgEl = document.getElementById('forest-svg');
+        const crownEl = document.getElementById('forest-desire-crown');
         const zoomLbl = document.getElementById('fc-zoom-label');
         if (!shell || !viewport) return;
 
@@ -11914,8 +11941,15 @@ ${domainRule}
           if (zoomLbl) zoomLbl.textContent = `${Math.round(state.forest.scale * 100)}%`;
         };
 
-        // Appendix F-1: Canvas Pan, Node Drag & Two-Finger Pinch-to-Zoom via Pointer Events
-        const activePointers = new Map(); // pointerId -> { clientX, clientY }
+        const syncCrownToNode = (nid, nx, ny) => {
+          if (crownEl && crownRootId && nid === crownRootId) {
+            crownEl.style.left = `${nx + 98}px`;
+            crownEl.style.top = `${ny - 22}px`;
+          }
+        };
+
+        // Canvas Pan, Node Drag & Two-Finger Pinch-to-Zoom via Pointer Events
+        const activePointers = new Map();
         let dragMode = null; // 'pan' | 'node' | 'pinch'
         let activeNodeId = null;
         let activeNodeEl = null;
@@ -11927,7 +11961,7 @@ ${domainRule}
         let origNodeX = 0;
         let origNodeY = 0;
         let movedDist = 0;
-        let pinchState = null; // { startDist, startScale, contentAnchorX, contentAnchorY }
+        let pinchState = null;
 
         const startPinchFromActivePointers = () => {
           const pts = Array.from(activePointers.values());
@@ -11952,22 +11986,22 @@ ${domainRule}
           if (!activeNodeId || !activeNodeEl) return;
           activeNodeEl.style.left = `${origNodeX}px`;
           activeNodeEl.style.top = `${origNodeY}px`;
+          syncCrownToNode(activeNodeId, origNodeX, origNodeY);
           const nObj = effNodes.find(x => x.id === activeNodeId);
           if (nObj && (nObj.pos_x !== origNodeX || nObj.pos_y !== origNodeY)) {
             nObj.pos_x = origNodeX;
             nObj.pos_y = origNodeY;
-            if (svgEl) svgEl.innerHTML = renderForestSvgEdges(effNodes);
+            if (svgEl) svgEl.innerHTML = renderForestSvgEdges(effNodes, crownRootId);
           }
           activeNodeId = null;
           activeNodeEl = null;
         };
 
         shell.onpointerdown = (e) => {
-          if (e.target.closest('.forest-canvas-controls')) return;
+          if (e.target.closest('.forest-canvas-controls') || e.target.closest('.forest-desire-crown')) return;
           activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
           try { shell.setPointerCapture(e.pointerId); } catch (_) {}
 
-          // Second finger landed -> enter two-finger pinch-to-zoom around live midpoint
           if (activePointers.size >= 2) {
             if (dragMode === 'node') revertActiveNodeDraft();
             primaryPointerId = null;
@@ -11975,7 +12009,6 @@ ${domainRule}
             return;
           }
 
-          // Single finger / mouse pointer start
           primaryPointerId = e.pointerId;
           const cardEl = e.target.closest('.forest-node-card');
           startClientX = e.clientX;
@@ -11988,7 +12021,7 @@ ${domainRule}
             activeNodeEl = cardEl;
             const nObj = effNodes.find(x => x.id === activeNodeId);
             origNodeX = Number(nObj?.pos_x) || 80;
-            origNodeY = Number(nObj?.pos_y) || 80;
+            origNodeY = Number(nObj?.pos_y) || 120;
           } else {
             dragMode = 'pan';
             origPanX = state.forest.panX;
@@ -12029,11 +12062,12 @@ ${domainRule}
             const ny = Math.round(origNodeY + dy / state.forest.scale);
             activeNodeEl.style.left = `${nx}px`;
             activeNodeEl.style.top = `${ny}px`;
+            syncCrownToNode(activeNodeId, nx, ny);
             const nObj = effNodes.find(x => x.id === activeNodeId);
             if (nObj) {
               nObj.pos_x = nx;
               nObj.pos_y = ny;
-              if (svgEl) svgEl.innerHTML = renderForestSvgEdges(effNodes);
+              if (svgEl) svgEl.innerHTML = renderForestSvgEdges(effNodes, crownRootId);
             }
           }
         };
@@ -12121,7 +12155,7 @@ ${domainRule}
           applyTransform();
         };
         document.getElementById('btn-fc-center').onclick = () => {
-          centerForestViewport(effNodes);
+          centerForestViewport(effNodes, null, Boolean(crownRootId));
           applyTransform();
         };
         document.getElementById('btn-fc-layout').onclick = () => {
@@ -12129,26 +12163,23 @@ ${domainRule}
             ? getForestSubtreeNodes(state.forest.selectedRootId)
             : state.forestNodes;
           autoLayoutForestNodes(subset, true);
-          centerForestViewport(subset);
+          centerForestViewport(subset, null, Boolean(crownRootId));
           renderForestTab();
-          showToast('已按树状层级重新排布坐标');
+          showToast('已重新排布');
         };
       }
 
-      // --- 3.0 Zero-Friction Problem / Child / Observation Modal (Single Required Field + Silent Async AI Tag Prefill) ---
+      // --- Zero-AI Minimal New Problem / Child / Observation Modal (Ultra-Short Prompts) ---
       function openMinimalForestNodeModal(opts = {}) {
         const parentNode = opts?.parentNode || (opts?.parentId ? state.forestNodes.find(n => n.id === opts.parentId) : null);
         const isChild = Boolean(parentNode);
         const initKind = opts?.nodeKind === 'observation' ? 'observation' : 'problem';
-        const defaultProbMode = opts?.defaultProblemMode || (isChild ? 'fuzzy' : 'auto'); // 'auto' | 'fuzzy' | 'clear'
-        const parentCandidates = state.forestNodes.filter(n => !n.is_meta && !n.is_archived && n.node_kind !== 'observation');
-
         let activeKind = initKind;
+        let activeProbMode = opts?.defaultProblemMode === 'clear' ? 'clear' : 'fuzzy';
+
         const renderContent = () => {
           const isObs = activeKind === 'observation';
-          const modalTitle = isObs
-            ? '记录观察认识（前置发现）'
-            : (isChild ? '添加子问题' : '新建问题');
+          const modalTitle = isObs ? '添加观察' : (isChild ? '添加子问题' : '新建问题');
 
           openModal(`
             <div style="display:flex;flex-direction:column;gap:12px;">
@@ -12158,63 +12189,70 @@ ${domainRule}
               </div>
 
               ${isChild ? `
-                <div id="mf-parent-badge" style="padding:8px 11px;border-radius:10px;background:var(--sage-soft);border:1px solid var(--sage-border);font-size:12px;color:var(--sage);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <span class="line-clamp-1">挂于节点：<strong>${esc(parentNode.short_title)}</strong></span>
+                <div id="mf-parent-badge" style="padding:7px 10px;border-radius:10px;background:var(--sage-soft);border:1px solid var(--sage-border);font-size:12px;color:var(--sage);">
+                  <span class="line-clamp-1">上级：<strong>${esc(parentNode.short_title)}</strong></span>
                 </div>
                 <div class="seg-bar" style="margin:0;" role="tablist">
                   <button type="button" class="seg-btn ${!isObs ? 'active' : ''}" data-mf-kind="problem">子问题</button>
                   <button type="button" class="seg-btn ${isObs ? 'active' : ''}" data-mf-kind="observation">观察认识</button>
                 </div>
-              ` : ''}
+              ` : `
+                <div>
+                  <label class="field-label" style="margin-bottom:6px;">问题类型</label>
+                  <div class="seg-bar" style="margin:0;" role="tablist">
+                    <button type="button" class="seg-btn ${activeProbMode === 'fuzzy' ? 'active' : ''}" data-mf-mode="fuzzy">模糊问题</button>
+                    <button type="button" class="seg-btn ${activeProbMode === 'clear' ? 'active' : ''}" data-mf-mode="clear">清晰问题</button>
+                  </div>
+                </div>
+              `}
 
               ${isObs ? `
-                <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;">
-                  绑定于本问题树的局部发现、实验规律或他人经验（不进遗忘曲线，会自动作为前置共识喂给本树 AI）。
+                <div>
+                  <label class="field-label" for="mf-problem">核心认识</label>
+                  <input id="mf-problem" class="input" type="text" placeholder="一句话认识" />
                 </div>
                 <div>
-                  <label class="field-label" for="mf-problem">一句核心认识（树上展示）</label>
-                  <input id="mf-problem" class="input" type="text" placeholder="例如：batch size 大于 64 时显存必炸 / 导师只看首图结论" />
-                </div>
-                <div>
-                  <label class="field-label" for="mf-obs-detail">详细描述（现象、案例、推演或外部来源，选填）</label>
-                  <textarea id="mf-obs-detail" class="textarea" rows="3" placeholder="记录当时的具体现象、数据或外部参考来源，避免日后脱离上下文"></textarea>
+                  <label class="field-label" for="mf-obs-detail">补充说明（选填）</label>
+                  <textarea id="mf-obs-detail" class="textarea" rows="2" placeholder="现象或来源"></textarea>
                 </div>
               ` : `
                 <div>
-                  <textarea id="mf-problem" class="textarea" rows="3" placeholder="${isChild ? '一句话写下这个子问题或卡点，其余交给后续打磨' : '一句话写下你当前在意的事或卡壳的问题（唯一必填，不打断当下聚焦）'}"></textarea>
+                  <label class="field-label" for="mf-problem">标题</label>
+                  <input id="mf-problem" class="input" type="text" maxlength="60" placeholder="${isChild ? '输入子问题' : '输入问题标题'}" />
                 </div>
 
-                <details class="card-soft" style="padding:9px 12px;">
-                  <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
-                    <span>选填补充：渴望 / 半截思路 / 清晰或模糊初判</span>
-                    <span>${ICONS.chevronRight}</span>
-                  </summary>
-                  <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
-                    ${!isChild ? `
+                ${!isChild ? `
+                  <details class="card-soft" style="padding:9px 12px;">
+                    <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
+                      <span>补充：价值/渴望 · 思路</span>
+                      <span>${ICONS.chevronRight}</span>
+                    </summary>
+                    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
                       <div>
-                        <label class="field-label" for="mf-mode-sel">形态初判</label>
-                        <select id="mf-mode-sel" class="select" style="font-size:13px;">
-                          <option value="auto" ${defaultProbMode === 'auto' ? 'selected' : ''}>交给 AI 后台自动初判（推荐）</option>
-                          <option value="fuzzy" ${defaultProbMode === 'fuzzy' ? 'selected' : ''}>模糊问题（需渐进拆解探索）</option>
-                          <option value="clear" ${defaultProbMode === 'clear' ? 'selected' : ''}>清晰问题（路径明确，直接排步做）</option>
-                        </select>
+                        <label class="field-label" for="mf-desire">价值 / 渴望</label>
+                        <input id="mf-desire" class="input" type="text" placeholder="解决后带来什么" />
                       </div>
-                    ` : ''}
-                    <input id="mf-title" class="input" type="text" maxlength="40" placeholder="简短标题（留空自动取第一句）" />
-                    <input id="mf-desire" class="input" type="text" placeholder="背后的价值或渴望画面（选填）" />
-                    <textarea id="mf-path" class="textarea" rows="2" placeholder="脑子里已有的半截解决思路或步骤（选填，每行一步）"></textarea>
-                    ${!isChild ? `
-                      <select id="mf-parent-sel" class="select" style="font-size:13px;">
-                        <option value="">作为独立顶层问题（默认）</option>
-                        ${parentCandidates.map(n => `<option value="${esc(n.id)}">改为挂于：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
-                      </select>
-                    ` : ''}
-                  </div>
-                </details>
+                      <div>
+                        <label class="field-label" for="mf-path">思路</label>
+                        <textarea id="mf-path" class="textarea" rows="2" placeholder="${activeProbMode === 'clear' ? '执行步骤（每行一步）' : '已有思路（选填）'}"></textarea>
+                      </div>
+                    </div>
+                  </details>
+                ` : `
+                  <details class="card-soft" style="padding:9px 12px;">
+                    <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-muted);">
+                      <span>补充思路（选填）</span>
+                      <span>${ICONS.chevronRight}</span>
+                    </summary>
+                    <div style="margin-top:8px;">
+                      <textarea id="mf-path" class="textarea" rows="2" placeholder="补充细节或思路"></textarea>
+                    </div>
+                  </details>
+                `}
               `}
 
               <button type="button" class="btn btn-primary btn-block" id="btn-mf-save">
-                ${isObs ? '挂为观察认识' : (isChild ? '挂为子问题' : '立即记下')}
+                ${isObs ? '添加' : (isChild ? '添加' : '创建')}
               </button>
             </div>
           `);
@@ -12226,12 +12264,29 @@ ${domainRule}
               renderContent();
             };
           });
+          document.querySelectorAll('[data-mf-mode]').forEach(btn => {
+            btn.onclick = () => {
+              const curTitle = document.getElementById('mf-problem')?.value || '';
+              const curDesire = document.getElementById('mf-desire')?.value || '';
+              const curPath = document.getElementById('mf-path')?.value || '';
+              const detOpen = Boolean(document.querySelector('#modal-sheet details')?.open);
+              activeProbMode = btn.getAttribute('data-mf-mode') === 'clear' ? 'clear' : 'fuzzy';
+              renderContent();
+              const tEl = document.getElementById('mf-problem');
+              const dEl = document.getElementById('mf-desire');
+              const pEl = document.getElementById('mf-path');
+              const detEl = document.querySelector('#modal-sheet details');
+              if (tEl) tEl.value = curTitle;
+              if (dEl) dEl.value = curDesire;
+              if (pEl) pEl.value = curPath;
+              if (detEl && detOpen) detEl.open = true;
+            };
+          });
 
-          document.getElementById('btn-mf-save').onclick = () => {
-            const raw = (document.getElementById('mf-problem')?.value || '').trim();
-            const titleOverride = (document.getElementById('mf-title')?.value || '').trim();
-            if (!raw && !titleOverride) {
-              showToast(isObs ? '先写一句核心认识吧' : '先用一句话写下问题吧');
+          const doSave = () => {
+            const titleVal = (document.getElementById('mf-problem')?.value || '').trim();
+            if (!titleVal) {
+              showToast(isObs ? '请输入核心认识' : '请输入标题');
               document.getElementById('mf-problem')?.focus();
               return;
             }
@@ -12245,44 +12300,38 @@ ${domainRule}
                 node_kind: 'observation',
                 problem_mode: 'fuzzy',
                 status: 'todo',
-                short_title: raw.slice(0, 48),
-                raw_problem: detail || raw,
+                short_title: titleVal.slice(0, 48),
+                raw_problem: detail || titleVal,
                 analysis_history: [{
                   at: new Date().toISOString(),
                   source: '观察记录',
-                  content: detail || raw,
+                  content: detail || titleVal,
                   next_step: ''
                 }]
               });
               const subset = getForestSubtreeNodes(root.id);
               autoLayoutForestNodes(subset, true);
-              if (state.forest.viewMode === 'canvas') centerForestViewport(subset);
+              centerForestViewport(subset, null, true);
               trackActivity('forest', 'observation_create', created.id, { parent_id: parentNode.id });
               closeCurrentModal();
               if (state.activeTab === 'forest') renderForestTab();
-              showToast('已记入观察认识，将自动作为本树 AI 前置共识', 3800, {
-                label: '查看 ›',
-                onClick: () => openForestNodeDrawer(created)
-              });
+              showToast('已添加观察', 3200, { label: '查看 ›', onClick: () => openForestNodeDrawer(created) });
               return;
             }
 
-            const shortTitle = (titleOverride || raw.split(/[。！？\n]/)[0].trim() || raw).slice(0, 32);
-            const selectedParentId = isChild
-              ? parentNode.id
-              : (document.getElementById('mf-parent-sel')?.value || null);
+            const shortTitle = titleVal.slice(0, 36);
+            const selectedParentId = isChild ? parentNode.id : null;
             const resolvedParent = selectedParentId ? state.forestNodes.find(n => n.id === selectedParentId) : null;
             const treeLabel = resolvedParent
               ? (resolvedParent.tree_label || resolvedParent.short_title.slice(0, 16))
               : shortTitle.slice(0, 16);
 
-            const modeChoice = isChild ? 'fuzzy' : (document.getElementById('mf-mode-sel')?.value || 'auto');
-            const initialMode = modeChoice === 'clear' ? 'clear' : 'fuzzy';
+            const initialMode = isChild ? 'fuzzy' : activeProbMode;
             const desireText = (document.getElementById('mf-desire')?.value || '').trim();
             const roughPath = (document.getElementById('mf-path')?.value || '').trim();
 
             const initialSteps = (initialMode === 'clear' && roughPath)
-              ? roughPath.split(/\n+/).map(x => x.replace(/^\s*[\d•\-.*]+\s*/, '').trim()).filter(Boolean).slice(0, 4)
+              ? roughPath.split(/\n+/).map(x => x.replace(/^\s*[\d•\-.*]+\s*/, '').trim()).filter(Boolean).slice(0, 6)
                   .map((txt, idx) => ({ id: `st_${idx}_${Date.now().toString(36)}`, text: txt, done: false }))
               : [];
 
@@ -12292,13 +12341,13 @@ ${domainRule}
               node_kind: 'problem',
               problem_mode: initialMode,
               short_title: shortTitle,
-              raw_problem: raw || shortTitle,
+              raw_problem: roughPath ? `${titleVal}\n${roughPath}` : titleVal,
               status: 'todo',
               clear_spec: initialSteps.length > 0 ? { steps: initialSteps, done_criteria: '', resume_note: '', ai_drafted: false } : {},
               analysis_history: [{
                 at: new Date().toISOString(),
-                source: '随手记下',
-                content: roughPath ? `${raw || shortTitle}\n初步思路：${roughPath}` : (raw || shortTitle),
+                source: '新建',
+                content: roughPath ? `${titleVal}\n思路：${roughPath}` : titleVal,
                 next_step: ''
               }]
             });
@@ -12312,11 +12361,15 @@ ${domainRule}
             }
 
             const targetRoot = getRootProblemForNode(created.id) || created;
+            if (!isChild) {
+              state.forest.tab = initialMode === 'clear' ? 'clear' : 'fuzzy';
+            }
             if (initialMode === 'fuzzy' || resolvedParent) {
               state.forest.selectedRootId = targetRoot.id;
+              state.forest._lastCenteredRootId = null;
               const subset = getForestSubtreeNodes(targetRoot.id);
               autoLayoutForestNodes(subset, true);
-              if (state.forest.viewMode === 'canvas') centerForestViewport(subset);
+              centerForestViewport(subset, null, true);
             }
 
             trackActivity('forest', 'node_create', created.id, {
@@ -12324,28 +12377,24 @@ ${domainRule}
               has_parent: Boolean(selectedParentId),
               mode: initialMode
             });
-            scheduleIgnitionPreheat(targetRoot.id);
             closeCurrentModal();
             if (state.activeTab === 'forest') renderForestTab();
             if (state.activeTab === 'ignition') renderIgnitionTab();
             showToast(
-              resolvedParent
-                ? `已添加到「${resolvedParent.short_title.slice(0, 12)}」下`
-                : `已记下「${shortTitle.slice(0, 12)}」`,
-              4500,
-              { label: '查看 / 编辑 ›', onClick: () => openForestNodeDrawer(created) }
+              resolvedParent ? `已添加到「${resolvedParent.short_title.slice(0, 12)}」` : `已创建「${shortTitle.slice(0, 12)}」`,
+              3600,
+              { label: '打开 ›', onClick: () => openForestNodeDrawer(created) }
             );
-
-            // Silent async post-capture discrete tag prefill (never blocks UI!)
-            if (isAiConfigured()) {
-              aiPrefillProblemNode(created, {
-                userForcedMode: modeChoice === 'auto' ? '' : modeChoice,
-                roughPath
-              });
-            }
           };
 
-          setTimeout(() => document.getElementById('mf-problem')?.focus(), 60);
+          document.getElementById('btn-mf-save').onclick = doSave;
+          const titleInput = document.getElementById('mf-problem');
+          if (titleInput) {
+            titleInput.onkeydown = (e) => {
+              if (e.key === 'Enter') { e.preventDefault(); doSave(); }
+            };
+            setTimeout(() => titleInput.focus(), 50);
+          }
         };
 
         renderContent();
@@ -12376,25 +12425,25 @@ ${domainRule}
               <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
             </div>
             <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.55;">
-              为「<strong>${esc(node.short_title)}</strong>」写下 2–4 步执行步骤与完成标准。原探索子树不会丢失，将折叠在执行卡底部。
+              为「<strong>${esc(node.short_title)}</strong>」写下执行步骤（原探索树会保留）。
             </div>
             ${toFreeze.length > 0 ? `
               <div class="inline-notice sage" style="margin:0;">
-                收敛后，底下 ${toFreeze.length} 个未完成探索子问题将自动标为「已收敛冻结」并移出全局推荐队列；观察认识节点继续保持有效。
+                底下 ${toFreeze.length} 个未完成子问题将自动冻结（观察保留）。
               </div>
             ` : ''}
             <div style="display:flex;justify-content:flex-end;">
               <button type="button" class="btn btn-sage-soft btn-xs" id="btn-c2c-ai">
-                ${ICONS.sparkle} <span>AI 按树上下文草拟步骤与完成标准</span>
+                ${ICONS.sparkle} <span>AI 草拟步骤</span>
               </button>
             </div>
             <div>
-              <label class="field-label" for="c2c-steps">执行步骤（每行 1 步，建议 2–4 步）</label>
-              <textarea id="c2c-steps" class="textarea" rows="4" placeholder="第 1 步...\n第 2 步...\n第 3 步...">${esc(initStepsText)}</textarea>
+              <label class="field-label" for="c2c-steps">执行步骤（每行一步）</label>
+              <textarea id="c2c-steps" class="textarea" rows="4" placeholder="第 1 步...\n第 2 步...">${esc(initStepsText)}</textarea>
             </div>
             <div>
-              <label class="field-label" for="c2c-done">明确完成标准</label>
-              <input id="c2c-done" class="input" type="text" value="${esc(spec.done_criteria)}" placeholder="例如：把修改后的终版发给导师并收到确认" />
+              <label class="field-label" for="c2c-done">完成标准</label>
+              <input id="c2c-done" class="input" type="text" value="${esc(spec.done_criteria)}" placeholder="做到什么算完成" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
               <select id="c2c-mins" class="select" style="font-size:12px;padding:8px 24px 8px 8px;">
@@ -12625,7 +12674,7 @@ ${domainRule}
             <!-- Block 3: Chronological Append & Correction Log -->
             <div class="card-soft" style="padding:12px 13px;display:flex;flex-direction:column;gap:8px;">
               <label class="field-label" style="margin:0;" for="obs-hist-input">补充或修正这条观察</label>
-              <textarea id="obs-hist-input" class="textarea" rows="2" placeholder="追加新验证证据、边界条件或修正说明..."></textarea>
+              <textarea id="obs-hist-input" class="textarea" rows="2" placeholder="补充或修正说明"></textarea>
               <button type="button" class="btn btn-ink btn-xs btn-block" id="obs-hist-add">追加记录</button>
             </div>
 
@@ -12793,7 +12842,7 @@ ${domainRule}
             <!-- Compact Value / Desire Strip -->
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:var(--sage-soft);border:1px solid var(--sage-border);">
               <span style="font-size:12px;color:var(--ink-secondary);line-height:1.5;flex:1;">
-                <strong style="color:var(--sage);">✦ 价值/渴望：</strong>${nodeDesires[0] ? esc(nodeDesires[0].polished_text || nodeDesires[0].raw_text) : '写一句做完后的爽感，降低启动摩擦'}
+                <strong style="color:var(--sage);">✦ 价值/渴望：</strong>${nodeDesires[0] ? esc(nodeDesires[0].polished_text || nodeDesires[0].raw_text) : '未填写'}
               </span>
               <button type="button" class="btn-ghost btn-xs" id="clr-edit-desire" style="padding:2px 6px;min-height:22px;flex-shrink:0;">编辑</button>
             </div>
@@ -12806,33 +12855,30 @@ ${domainRule}
                   ${ICONS.sparkle} <span>AI 起草步骤</span>
                 </button>
               </div>
-              ${spec.ai_drafted && spec.steps.length > 0 ? `
-                <div style="font-size:11px;color:var(--ink-muted);margin-top:-4px;">✦ AI 已初判步骤，轻点步骤文字即可直接修改</div>
-              ` : ''}
               <div style="display:flex;flex-direction:column;gap:6px;" id="clr-steps-list">
                 ${spec.steps.length === 0 ? `
-                  <div style="font-size:12px;color:var(--ink-muted);">还没有拆出步骤，下面随手加 2–4 步或点右上角让 AI 起草。</div>
+                  <div style="font-size:12px;color:var(--ink-muted);">暂无步骤，下方添加或点右上角 AI 起草。</div>
                 ` : spec.steps.map((st, idx) => `
                   <div class="clear-step-row ${st.done ? 'is-done' : ''}" data-clr-step-row="${idx}">
                     <input type="checkbox" data-clr-step-chk="${idx}" ${st.done ? 'checked' : ''} style="margin-top:3px;accent-color:var(--sage);width:16px;height:16px;flex-shrink:0;" />
-                    <span class="clear-step-text editable" data-clr-step-edit="${idx}" title="点击修改步骤文字" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${esc(st.text)}</span>
+                    <span class="clear-step-text editable" data-clr-step-edit="${idx}" title="点击修改" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${esc(st.text)}</span>
                     <button type="button" class="btn-ghost btn-xs" data-clr-step-del="${idx}" style="padding:0 5px;min-height:20px;color:var(--ink-muted);" aria-label="删除步骤">×</button>
                   </div>
                 `).join('')}
               </div>
               <div style="display:flex;gap:6px;">
-                <input id="clr-new-step" class="input" style="font-size:13px;padding:7px 10px;flex:1;" type="text" placeholder="+ 新增一步（回车添加）" />
+                <input id="clr-new-step" class="input" style="font-size:13px;padding:7px 10px;flex:1;" type="text" placeholder="+ 添加一步" />
                 <button type="button" class="btn btn-soft btn-xs" id="clr-add-step-btn">添加</button>
               </div>
               <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
                 <label class="field-label" for="clr-done-criteria" style="margin:0 0 4px;">完成标准</label>
-                <input id="clr-done-criteria" class="input" style="font-size:12.5px;padding:7px 10px;" value="${esc(spec.done_criteria)}" placeholder="做到什么结果算彻底完成？（自动保存）" />
+                <input id="clr-done-criteria" class="input" style="font-size:12.5px;padding:7px 10px;" value="${esc(spec.done_criteria)}" placeholder="做到什么算完成" />
               </div>
             </div>
 
             <!-- 5-Second Resume Note (Auto-saved — no manual save button ambiguity!) -->
             <div>
-              <input id="clr-resume-note" class="input" style="font-size:12.5px;padding:8px 10px;width:100%;" value="${esc(spec.resume_note)}" placeholder="5 秒断点备忘：做到哪了、下次从哪接？（自动保存）" />
+              <input id="clr-resume-note" class="input" style="font-size:12.5px;padding:8px 10px;width:100%;" value="${esc(spec.resume_note)}" placeholder="断点备忘（下次从哪接）" />
             </div>
 
             <!-- Compact Inline Schedule Tags (Auto-saved) -->
@@ -13215,7 +13261,7 @@ ${domainRule}
                 ${hasExistingRefined ? `
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-muted);margin-bottom:4px;cursor:pointer;">
                     <input type="checkbox" id="nd-sp-update-parent" ${updateParentChecked ? 'checked' : ''} style="accent-color:var(--sage);" />
-                    <span>同步覆盖本节点标题与已批红具象化表述（默认保留你原有批红）</span>
+                    <span>同步更新本节点标题与描述</span>
                   </label>
                 ` : ''}
               `}
@@ -13396,7 +13442,7 @@ ${domainRule}
                 ${rootDesires.length > 0 ? `
                   <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.6;">${esc(rootDesires[0].use_polished && rootDesires[0].polished_text ? rootDesires[0].polished_text : rootDesires[0].raw_text)}</p>
                 ` : `
-                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">写一条解决后最让你兴奋的画面，点火时更易启动。</p>
+                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未填写渴望</p>
                 `}
               </div>
             ` : `
@@ -13413,7 +13459,7 @@ ${domainRule}
                   <p style="margin:0 0 10px;font-size:14px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
                   <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
                 ` : `
-                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步，可点右上角「编辑」或让 AI 给一个低门槛起步动作。</p>
+                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步</p>
                 `}
               </div>
             `}
@@ -13429,7 +13475,7 @@ ${domainRule}
                 <button type="button" class="btn btn-soft btn-xs" id="nd-convert-clear">想透了，转为执行卡</button>
               ` : ''}
             </div>
-            ${renderAiExtraPromptHtml('nd-ai-extra', '可选：给 AI 拆解或抓手补充方向（如借某领域成熟框架拆解）', drawerState.extraPrompt || '')}
+            ${renderAiExtraPromptHtml('nd-ai-extra', '补充拆解方向（选填）', drawerState.extraPrompt || '')}
 
             ${aiSplitPreviewHtml}
             ${aiStepPreviewHtml}
@@ -13444,7 +13490,7 @@ ${domainRule}
                   ${node.next_micro_step ? `
                     <p style="margin:0;font-size:13px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
                     <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
-                  ` : `<p style="margin:0;font-size:12px;color:var(--ink-muted);">大问题通常在子节点执行，也可按需在这里写一步。</p>`}
+                  ` : `<p style="margin:0;font-size:12px;color:var(--ink-muted);">暂无</p>`}
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <button type="button" class="btn btn-soft btn-xs" id="nd-edit-step">编辑抓手</button>
                     <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 给抓手'}</span></button>
@@ -13455,9 +13501,9 @@ ${domainRule}
 
             <!-- Quick Append Progress Note (Soft Button — Never Competes With Primary CTA) -->
             <div class="card-soft" style="padding:11px 13px;display:flex;flex-direction:column;gap:8px;">
-              <label class="field-label" style="margin:0;" for="nd-hist-input">随手记一条推进 / 想法</label>
+              <label class="field-label" style="margin:0;" for="nd-hist-input">记一条推进 / 想法</label>
               <div style="display:flex;gap:6px;align-items:flex-end;">
-                <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="刚试了什么、卡在哪、或想到什么新切口..."></textarea>
+                <textarea id="nd-hist-input" class="textarea" rows="2" style="flex:1;" placeholder="进展、卡点或新想法"></textarea>
                 <button type="button" class="btn btn-soft btn-xs" id="nd-hist-add" style="flex-shrink:0;min-height:36px;padding:0 12px;">记下</button>
               </div>
             </div>
@@ -13654,11 +13700,11 @@ ${domainRule}
           editStepBtn.onclick = () => {
             pushModalReturn(reopenSelf);
             openInlineInputModal({
-              title: '编辑下一步抓手',
-              label: '写一个 10–15 分钟内可以立刻动手的最小动作（留空可清除）',
-              placeholder: '例如：先在草稿纸列出最核心的 2 个疑问',
+              title: '编辑下一步',
+              label: '10–15 分钟能动手的动作（留空可清除）',
+              placeholder: '下一步动作',
               initialValue: node.next_micro_step || '',
-              confirmText: '保存抓手',
+              confirmText: '保存',
               onConfirm: (nextVal) => {
                 const updated = updateForestNodeOptimistic(node.id, {
                   next_micro_step: nextVal || null,
@@ -13748,7 +13794,7 @@ ${domainRule}
             draft.updateParent = !node.refined_problem;
             openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, extraPrompt: extra, loadingSplit: false, splitDraft: draft, splitEditMode: false });
           } catch (err) {
-            showToast(err.message || '内阁拆解失败', 4000);
+            showToast(err.message || 'AI 拆解失败', 4000);
             openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, extraPrompt: extra, loadingSplit: false });
           }
         };
@@ -13825,7 +13871,7 @@ ${domainRule}
             scheduleIgnitionPreheat();
             renderForestTab();
             openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, splitDraft: null, splitEditMode: false });
-            showToast(`已批红生效${createdKids ? `，并挂载 ${createdKids} 个新节点` : ''}`);
+            showToast(`已生效${createdKids ? `，新增 ${createdKids} 个子节点` : ''}`);
           };
         }
 
@@ -13932,8 +13978,8 @@ ${domainRule}
             <h2 style="margin:0 0 8px;font-size:17px;font-weight:600;">${state.cabinet.tab === 'pending' ? '当前暂无待确认建议' : '暂无已处理记录'}</h2>
             <p style="margin:0;font-size:13px;color:var(--ink-muted);max-width:280px;line-height:1.65;">
               ${state.cabinet.tab === 'pending'
-                ? '问题森林与日积月累平时各自安静运转。积攒一些内容后，点上方「发现新关联」，AI 会为你挑出 3–5 条真正有启发价值的跨模块建议。'
-                : '采纳或跳过的关联建议都会保留在这里备查。'}
+                ? '点右上角「发现新关联」，扫描卡片与问题树的跨模块联系。'
+                : '暂无已处理记录。'}
             </p>
           </div>
         ` : currentList.map(prop => {
@@ -14054,7 +14100,7 @@ ${domainRule}
           <div class="page-header" style="margin-bottom:10px;">
             <div>
               <h1 class="page-title">灵感联结</h1>
-              <p class="page-sub">发现卡片与问题树之间的隐藏关联 · 宁缺毋滥</p>
+              <p class="page-sub">卡片与问题树的跨模块关联</p>
             </div>
             <button type="button" class="btn btn-primary btn-xs" id="btn-cab-run" style="white-space:nowrap;flex-shrink:0;" ${state.cabinet.running ? 'disabled' : ''}>
               ${ICONS.sparkle} <span>${state.cabinet.running ? '正在扫描...' : '发现新关联'}</span>
@@ -14062,7 +14108,7 @@ ${domainRule}
           </div>
 
           <div style="margin-bottom:12px;">
-            ${renderAiExtraPromptHtml('cab-col-extra', '例如：重点看看科研问题与心理学卡片之间有没有反常识启发（选填）', state.cabinet.extraPrompt)}
+            ${renderAiExtraPromptHtml('cab-col-extra', '补充关注方向（选填）', state.cabinet.extraPrompt)}
           </div>
 
           <div class="seg-bar" role="tablist">
@@ -14173,7 +14219,7 @@ ${domainRule}
                   linked_node_id: refNode?.id || null
                 });
                 state.ignition.currentAnchorId = created.id;
-                showToast('已批红存入渴望锚点池，并挂到对应问题树');
+                showToast('已存入渴望池并关联到问题树');
               } else {
                 // forest_to_card
                 const frontFact = (isEditing ? document.getElementById('cab-ed-front')?.value.trim() : d.front_fact) || '';
@@ -14209,7 +14255,7 @@ ${domainRule}
               state.cabinet.editingId = null;
               renderCabinetTab();
             } catch (err) {
-              showToast(err.message || '批红应用失败', 3800);
+              showToast(err.message || '操作失败', 3800);
               btn.disabled = false;
             }
           };
@@ -14328,7 +14374,7 @@ ${domainRule}
         if (filtered.length === 0) {
           listEl.innerHTML = `
             <div style="text-align:center;padding:48px 16px;font-size:13px;color:var(--ink-muted);">
-              ${state.cards.length === 0 ? '素材库还是空的，去「速记录入」记下第一条洞察吧' : '没有匹配的卡片'}
+              ${state.cards.length === 0 ? '暂无卡片，去记第一条吧' : '没有匹配的卡片'}
             </div>
           `;
           return;
@@ -14386,7 +14432,7 @@ ${domainRule}
         if (groups.length === 0) {
           listEl.innerHTML = `
             <div style="text-align:center;padding:48px 16px;font-size:13px;color:var(--ink-muted);line-height:1.7;">
-              ${q ? '没有匹配的进化词条' : '复习中沉淀出进化词条后，这里会自动把不同领域长出的同一条底层规律聚在一起。'}
+              ${q ? '没有匹配的词条' : '沉淀核心认识后，这里会自动聚合。'}
             </div>
           `;
           return;
@@ -14435,17 +14481,16 @@ ${domainRule}
           <div style="display:flex;flex-direction:column;gap:14px;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <div>
-                <h3 style="margin:0;font-size:16px;font-weight:600;">AI 整理已有卡片类别</h3>
-                <p style="margin:3px 0 0;font-size:12px;color:var(--ink-muted);">按你的最新理解（进化词条）重新提炼并归类</p>
+                <h3 style="margin:0;font-size:16px;font-weight:600;">AI 整理类别</h3>
               </div>
               <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
             </div>
 
-            <div class="card-soft" style="font-size:13px;color:var(--ink-secondary);line-height:1.65;">
-              AI 会通读当前 <strong>${state.cards.length} 张</strong> 卡片的最新认识、事实与最初感受，穿透表层话题、按底层学科与机制提炼精炼大类，预览确认后再写回云端。
+            <div class="card-soft" style="font-size:13px;color:var(--ink-secondary);line-height:1.6;">
+              重排 <strong>${state.cards.length} 张</strong> 卡片的类别，预览确认后生效。
             </div>
 
-            ${renderAiExtraPromptHtml('reorg-ai-extra', '例如：严格按心理学、社会学、经济学等基础学科归类，控制在 5 类以内（优先按此整理）')}
+            ${renderAiExtraPromptHtml('reorg-ai-extra', '补充归类偏好（选填）')}
 
             <div id="reorg-preview-box" class="hidden" style="display:flex;flex-direction:column;gap:12px;"></div>
             <div id="reorg-err-box" class="inline-notice terra hidden"></div>
@@ -14719,17 +14764,17 @@ ${domainRule}
 
             <div>
               <label class="field-label" for="ed-front">场景 / 事实</label>
-              <textarea id="ed-front" class="textarea" rows="3" placeholder="记录你看到或听到的原话、具体发生了什么">${esc(latest.front_fact)}</textarea>
+              <textarea id="ed-front" class="textarea" rows="3" placeholder="场景或事实">${esc(latest.front_fact)}</textarea>
             </div>
 
             <div>
               <label class="field-label" for="ed-anchor">最初触动</label>
-              <textarea id="ed-anchor" class="textarea" rows="3" placeholder="当时最戳心、最直接的想法或情绪，用大白话写">${esc(latest.back_anchor)}</textarea>
+              <textarea id="ed-anchor" class="textarea" rows="3" placeholder="当时的触动">${esc(latest.back_anchor)}</textarea>
             </div>
 
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <label class="field-label" style="margin:0;">核心认识（最多 3 条，不限字数）</label>
+                <label class="field-label" style="margin:0;">核心认识（最多 3 条）</label>
                 ${tags.length >= 3 && isAiConfigured() ? `
                   <button type="button" class="btn-ghost btn-xs" id="ed-btn-compress" style="color:var(--terra);">
                     ${ICONS.sparkle} 合并压缩
@@ -14737,9 +14782,9 @@ ${domainRule}
                 ` : ''}
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <textarea id="ed-evo-0" class="textarea" rows="2" placeholder="第 1 条核心认识（选填，不限字数）">${esc(tags[0] || '')}</textarea>
-                <textarea id="ed-evo-1" class="textarea" rows="2" placeholder="第 2 条核心认识（选填，不限字数）">${esc(tags[1] || '')}</textarea>
-                <textarea id="ed-evo-2" class="textarea" rows="2" placeholder="第 3 条核心认识（选填，不限字数）">${esc(tags[2] || '')}</textarea>
+                <textarea id="ed-evo-0" class="textarea" rows="2" placeholder="核心认识 1（选填）">${esc(tags[0] || '')}</textarea>
+                <textarea id="ed-evo-1" class="textarea" rows="2" placeholder="核心认识 2（选填）">${esc(tags[1] || '')}</textarea>
+                <textarea id="ed-evo-2" class="textarea" rows="2" placeholder="核心认识 3（选填）">${esc(tags[2] || '')}</textarea>
               </div>
             </div>
 
@@ -14750,8 +14795,8 @@ ${domainRule}
                   ${ICONS.sparkle} <span id="ed-btn-ai-cat-txt">AI 归类</span>
                 </button>
               </div>
-              <input id="ed-domain" class="input" type="text" maxlength="14" value="${esc(curDom === UNCLASSIFIED_LABEL ? '' : curDom)}" placeholder="输入分类名或点下方已有分类" />
-              ${renderAiExtraPromptHtml('ed-cat-extra', '例如：偏心理学或社会学视角，不要按表层话题分（优先按此归类）')}
+              <input id="ed-domain" class="input" type="text" maxlength="14" value="${esc(curDom === UNCLASSIFIED_LABEL ? '' : curDom)}" placeholder="分类名" />
+              ${renderAiExtraPromptHtml('ed-cat-extra', '补充归类偏好（选填）')}
               ${existingDoms.length ? `
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;" id="ed-dom-pills">
                   ${existingDoms.map(d => `
@@ -15081,8 +15126,8 @@ ${domainRule}
               </summary>
 
               <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-soft);">
-                <p style="margin:0 0 12px;font-size:12px;color:var(--ink-muted);line-height:1.55;">
-                  仅保存在本机浏览器 localStorage，不上传云端（本机绝不保存登录密码）。全站所有 AI 请求统一使用下方所选模型与推理强度。
+                <p style="margin:0 0 12px;font-size:12px;color:var(--ink-muted);line-height:1.5;">
+                  仅存本机浏览器，不上传云端。
                 </p>
 
                 <div class="preset-grid" id="ai-presets">
@@ -15104,9 +15149,9 @@ ${domainRule}
                     </div>
                   </div>
                   <div>
-                    <label class="field-label" for="ai-model">Model Name（点选推荐或自由输入任意模型 ID）</label>
+                    <label class="field-label" for="ai-model">Model Name</label>
                     <div class="combo-wrap" id="ai-model-combo">
-                      <input id="ai-model" class="input" type="text" style="padding-right:40px;font-family:var(--font-mono);font-size:13px;" value="${esc(state.aiConfig.model)}" placeholder="如：gpt-6.2-astra / gpt-6.2-sol / 自定义模型 ID" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="ai-model-dropdown" />
+                      <input id="ai-model" class="input" type="text" style="padding-right:40px;font-family:var(--font-mono);font-size:13px;" value="${esc(state.aiConfig.model)}" placeholder="如：gpt-6.2-astra / 自定义 ID" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="ai-model-dropdown" />
                       <button type="button" class="combo-toggle-btn" id="btn-ai-model-toggle" aria-label="展开或收起推荐模型清单" title="展开推荐模型清单">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
@@ -15121,7 +15166,7 @@ ${domainRule}
                       `).join('')}
                     </select>
                     <div style="font-size:11px;color:var(--ink-muted);margin-top:4px;line-height:1.45;">
-                      对 gpt-6.2-astra / gpt-6.2-sol / o3 等支持推理档位的模型生效；若第三方模型报错不支持该参数，切回「默认不传」即可。
+                      第三方模型若不支持，选「默认不传」即可。
                     </div>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:4px;">
@@ -15153,7 +15198,7 @@ ${domainRule}
               <div class="setting-row">
                 <div>
                   <div style="font-size:14px;">顺带清理积压卡</div>
-                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">复习时悄悄混入少量历史未刷卡片</div>
+                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">复习时混入少量历史未刷卡</div>
                 </div>
                 <button type="button" class="switch ${state.prefs.mix_backlog ? 'on' : ''}" id="sw-mix" role="switch" aria-checked="${state.prefs.mix_backlog}">
                   <span class="switch-knob"></span>
@@ -15210,10 +15255,6 @@ ${domainRule}
               </summary>
 
               <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);">
-                <p style="margin:0 0 10px;font-size:12px;color:var(--ink-muted);line-height:1.55;">
-                  静默记录各模块轨迹，用来校准最适合你的节奏，而非考核自己。
-                </p>
-
                 <div class="seg-bar" style="margin-bottom:12px;" role="tablist">
                   <button type="button" class="seg-btn ${state.lab.range === '7d' ? 'active' : ''}" data-lab-range="7d">近 7 天</button>
                   <button type="button" class="seg-btn ${state.lab.range === '30d' ? 'active' : ''}" data-lab-range="30d">近 30 天</button>
@@ -15255,7 +15296,7 @@ ${domainRule}
                   <div><strong style="color:var(--ink);">AI 建议采纳分布：</strong>采纳 ${m.aiDecisions.approved} · 微调 ${m.aiDecisions.edited} · 保留原样/跳过 ${keptOrRejected}</div>
                   ${m.quietNodes.length ? `
                     <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
-                      <div style="color:var(--ink-muted);margin-bottom:4px;">静置超过 14 天的节点（想看时点一下即可）：</div>
+                      <div style="color:var(--ink-muted);margin-bottom:4px;">静置超 14 天：</div>
                       <div style="display:flex;flex-wrap:wrap;gap:6px;">
                         ${m.quietNodes.map(q => `
                           <button type="button" class="preset-chip" data-obs-node="${esc(q.node.id)}" style="font-size:11px;padding:4px 9px;">
@@ -15276,7 +15317,7 @@ ${domainRule}
                   <button type="button" class="btn btn-soft btn-sm btn-block" id="btn-lab-tune" ${state.lab.tuningLoading ? 'disabled' : ''}>
                     ${ICONS.sparkle} <span>${state.lab.tuningLoading ? '正在审阅行为轨迹...' : 'AI 生成系统调参建议'}</span>
                   </button>
-                  ${renderAiExtraPromptHtml('lab-tune-extra', '例如：帮我看每日上限设 50 张是不是太高，或哪些停滞节点该拆小（优先按此分析）', state.lab.tuningExtraPrompt)}
+                  ${renderAiExtraPromptHtml('lab-tune-extra', '补充分析重点（选填）', state.lab.tuningExtraPrompt)}
 
                   ${state.lab.tuningResult ? `
                     <div class="card-soft anim-up" style="border:1px solid var(--sage-border);background:var(--sage-soft);padding:12px 13px;">
@@ -15346,8 +15387,8 @@ ${domainRule}
                   <span style="font-family:var(--font-mono);font-size:11px;word-break:break-all;">${esc(sbHost || '-')}</span>
                 </div>
               </div>
-              <p style="margin:0 0 12px;font-size:11.5px;color:var(--ink-muted);line-height:1.55;">
-                本机浏览器仅存有时效的登录令牌与本机 AI Key，绝不保存登录密码。若在公共或临时设备使用，离开前建议点击下方清除本机全部密钥。
+              <p style="margin:0 0 12px;font-size:11.5px;color:var(--ink-muted);line-height:1.5;">
+                本机仅存登录令牌与 AI Key，不存密码。
               </p>
               <div style="display:flex;flex-direction:column;gap:8px;">
                 <button type="button" class="btn btn-terra btn-sm btn-block" id="btn-logout">退出登录</button>
@@ -16103,7 +16144,7 @@ ${evoLines.length ? evoLines.slice(-20).join('\n') : '- 暂无进化层记录'}
       // =====================================================================
       async function boot() {
         applyTheme(state.prefs.theme);
-        initPwaAssets();
+        setTimeout(initPwaAssets, 900);
         initAuthWallEvents();
 
         // Backdrop click & Escape key respect modal back-stack
@@ -16118,6 +16159,7 @@ ${evoLines.length ? evoLines.slice(-20).join('\n') : '- 暂无进化层记录'}
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) {
             pauseActiveReviewTimer();
+            persistUserCache(true);
             flushLogBatchQueue();
           } else {
             resumeActiveReviewTimer();
@@ -16128,6 +16170,7 @@ ${evoLines.length ? evoLines.slice(-20).join('\n') : '- 暂无进化层记录'}
         window.addEventListener('pagehide', () => {
           if (state.appMounted && state.session?.user?.id) {
             trackActivity('system', 'session_end', null, {}, Math.max(0, Date.now() - state.sessionStartMs));
+            persistUserCache(true);
             flushLogBatchQueue();
           }
         });
@@ -16138,20 +16181,9 @@ ${evoLines.length ? evoLines.slice(-20).join('\n') : '- 暂无进化层记录'}
           if (state.logBatchQueue.length > 0) flushLogBatchQueue();
         });
 
-        // Verify persisted Supabase session on load
+        // 0ms Cache-First Startup: Mount immediately without blocking on token refresh network round-trip!
         if (state.session?.access_token && state.sbConfig.url && state.sbConfig.anonKey) {
-          try {
-            await ensureValidAccessToken(false);
-            await enterAuthenticatedApp();
-          } catch (_) {
-            // If offline with cached session & data, allow seamless offline experience!
-            const uid = currentUserId();
-            if (!navigator.onLine && uid && loadUserCache(uid)) {
-              await enterAuthenticatedApp();
-            } else {
-              showAuthWall('上次登录已过期，请重新输入密码验证。');
-            }
-          }
+          await enterAuthenticatedApp();
         } else {
           showAuthWall();
         }
