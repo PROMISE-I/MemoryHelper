@@ -2627,7 +2627,24 @@
         SYNC_QUEUE_PREFIX: 'neihua_sync_q_v3_',
         LOG_BATCH_PREFIX: 'neihua_log_batch_v3_',
         DRAFT_PREFIX: 'neihua_draft_v2_',
-        AI_SPLIT_PROMPT: 'neihua_ai_split_extra_prompt_v1'
+        AI_SPLIT_PROMPT: 'neihua_ai_split_extra_prompt_v1',
+        GDRIVE_BACKUP_LOCAL: 'neihua_gdrive_backup_v1'
+      };
+
+      const DEFAULT_GDRIVE_BACKUP_CFG = {
+        scriptUrl: '',
+        secretToken: '',
+        folderName: 'MemoryHelper_Backups',
+        autoDaily: true,
+        scheduleTime: '00:00',
+        retentionDays: 30,
+        lastSuccessDate: '',
+        lastSuccessAt: '',
+        lastFileName: '',
+        lastFileUrl: '',
+        lastAction: '',
+        lastPrunedCount: 0,
+        lastError: ''
       };
 
       function loadAiSplitExtraPrompt() {
@@ -2820,6 +2837,13 @@
             model: 'gpt-6.2-astra',
             reasoningEffort: 'max'
           })
+        },
+        gdriveBackup: {
+          ...DEFAULT_GDRIVE_BACKUP_CFG,
+          ...loadJsonStorage(STORAGE_KEYS.GDRIVE_BACKUP_LOCAL, {}),
+          running: false,
+          _lastAttemptDate: '',
+          _lastAttemptMs: 0
         },
         prefs: {
           daily_limit: 50,
@@ -3467,6 +3491,327 @@
       function localDateKey(d = new Date()) {
         const pad = (n) => String(n).padStart(2, '0');
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      // --- Local & Google Drive Daily Auto-Backup Engine (Apps Script Webhook, 30-day Retention) ---
+      function persistGdriveBackupConfig() {
+        const g = state.gdriveBackup || DEFAULT_GDRIVE_BACKUP_CFG;
+        saveJsonStorage(STORAGE_KEYS.GDRIVE_BACKUP_LOCAL, {
+          scriptUrl: String(g.scriptUrl || '').trim(),
+          secretToken: String(g.secretToken || ''),
+          folderName: String(g.folderName || 'MemoryHelper_Backups').trim() || 'MemoryHelper_Backups',
+          autoDaily: Boolean(g.autoDaily),
+          scheduleTime: String(g.scheduleTime || '00:00'),
+          retentionDays: Math.max(1, Number(g.retentionDays) || 30),
+          lastSuccessDate: String(g.lastSuccessDate || ''),
+          lastSuccessAt: String(g.lastSuccessAt || ''),
+          lastFileName: String(g.lastFileName || ''),
+          lastFileUrl: String(g.lastFileUrl || ''),
+          lastAction: String(g.lastAction || ''),
+          lastPrunedCount: Number(g.lastPrunedCount) || 0,
+          lastError: String(g.lastError || '')
+        });
+      }
+
+      function buildFullBackupArchive() {
+        return {
+          app: 'neihua-dual-engine',
+          version: 3,
+          exported_at: new Date().toISOString(),
+          date_key: localDateKey(),
+          prefs: state.prefs,
+          cards: state.cards,
+          forest_nodes: state.forestNodes,
+          desire_anchors: state.desireAnchors,
+          cabinet_proposals: state.cabinetProposals,
+          activity_logs: state.activityLogs.filter(l => !l._undone)
+        };
+      }
+
+      function exportBackupToLocal() {
+        const archive = buildFullBackupArchive();
+        const day = localDateKey();
+        const fileName = `双引擎认知完整存档-${day}.json`;
+        downloadFile(JSON.stringify(archive, null, 2), fileName, 'application/json;charset=utf-8');
+        showToast(`已备份到本地：${fileName}`);
+      }
+
+      function buildGdriveAppsScriptCode(token = '') {
+        const escapedToken = JSON.stringify(String(token || ''));
+        return [
+          '// MemoryHelper 每日自动备份到 Google Drive（Google Apps Script）',
+          '// 1. 打开 https://script.google.com -> 新建项目 -> 全选粘贴本代码',
+          '// 2. 右上角「部署」->「新建部署」-> 类型选「Web 应用」',
+          '//    执行身份：我 (Me) ｜ 谁可以访问：任何人 (Anyone)',
+          '// 3. 授权 Google Drive 权限后，复制生成的 /exec 网址填回网页设置',
+          '',
+          `const BACKUP_TOKEN = ${escapedToken};`,
+          '',
+          'function doPost(e) {',
+          '  try {',
+          '    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";',
+          '    const req = JSON.parse(raw);',
+          '    if (BACKUP_TOKEN && String(req.token || "") !== BACKUP_TOKEN) {',
+          '      return jsonOut({ ok: false, error: "安全口令不匹配，请检查网页与脚本中的 BACKUP_TOKEN" });',
+          '    }',
+          '    const folderName = String(req.folderName || "MemoryHelper_Backups").trim() || "MemoryHelper_Backups";',
+          '    const dayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");',
+          '    const fileName = String(req.fileName || ("双引擎认知完整存档-" + dayStr + ".json")).trim();',
+          '    const content = typeof req.content === "string" ? req.content : JSON.stringify(req.archive || {}, null, 2);',
+          '    const retentionDays = Math.max(1, Number(req.retentionDays) || 30);',
+          '',
+          '    const folders = DriveApp.getFoldersByName(folderName);',
+          '    const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);',
+          '',
+          '    const existing = folder.getFilesByName(fileName);',
+          '    let file;',
+          '    let action = "created";',
+          '    if (existing.hasNext()) {',
+          '      file = existing.next();',
+          '      file.setContent(content);',
+          '      action = "updated";',
+          '    } else {',
+          '      file = folder.createFile(fileName, content, "application/json");',
+          '    }',
+          '',
+          '    const cutoffMs = Date.now() - retentionDays * 24 * 60 * 60 * 1000;',
+          '    let prunedCount = 0;',
+          '    const allFiles = folder.getFiles();',
+          '    while (allFiles.hasNext()) {',
+          '      const f = allFiles.next();',
+          '      if (f.getId() === file.getId()) continue;',
+          '      if (/^双引擎认知完整存档-\\d{4}-\\d{2}-\\d{2}\\.json$/.test(f.getName()) && f.getLastUpdated().getTime() < cutoffMs) {',
+          '        f.setTrashed(true);',
+          '        prunedCount++;',
+          '      }',
+          '    }',
+          '',
+          '    return jsonOut({',
+          '      ok: true,',
+          '      action: action,',
+          '      folderName: folderName,',
+          '      fileName: file.getName(),',
+          '      fileId: file.getId(),',
+          '      fileUrl: file.getUrl(),',
+          '      sizeBytes: content.length,',
+          '      prunedCount: prunedCount,',
+          '      updatedAt: new Date().toISOString()',
+          '    });',
+          '  } catch (err) {',
+          '    return jsonOut({ ok: false, error: String(err && err.message ? err.message : err) });',
+          '  }',
+          '}',
+          '',
+          'function doGet() {',
+          '  return jsonOut({ ok: true, service: "MemoryHelper Google Drive Backup Ready" });',
+          '}',
+          '',
+          'function jsonOut(obj) {',
+          '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+          '}'
+        ].join('\n');
+      }
+
+      function openGdriveSetupGuideModal() {
+        const liveToken = document.getElementById('gd-secret-token')?.value ?? state.gdriveBackup.secretToken ?? '';
+        const scriptCode = buildGdriveAppsScriptCode(liveToken);
+        openModal(`
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3 style="margin:0;font-size:16px;font-weight:600;">Google Drive 备份 3 步部署</h3>
+              <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
+            </div>
+            <div class="card-soft" style="padding:11px 12px;font-size:12.5px;line-height:1.68;color:var(--ink-secondary);display:flex;flex-direction:column;gap:6px;">
+              <div><strong>第 1 步：</strong>打开 <a href="https://script.google.com/home/start" target="_blank" rel="noopener noreferrer" style="color:var(--sage);text-decoration:underline;">Google Apps Script ↗</a>，新建一个项目，删除默认代码后粘贴下方脚本。</div>
+              <div><strong>第 2 步：</strong>点右上角「部署」→「新建部署」→ 类型选「Web 应用」，执行身份选<strong>「我」</strong>，谁可以访问选<strong>「任何人」</strong>，点部署并授予 Drive 权限。</div>
+              <div><strong>第 3 步：</strong>复制生成的 <code>https://script.google.com/macros/s/.../exec</code> 网址，粘贴回设置页保存即可。此后每天登录自动静默备份（同天覆盖、自动保留 30 天）。</div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:500;color:var(--ink-muted);">Apps Script 脚本${liveToken ? '（已自动写入你填写的安全口令）' : ''}</span>
+                <button type="button" class="btn btn-primary btn-xs" id="btn-gd-modal-copy">一键复制脚本</button>
+              </div>
+              <textarea id="gd-modal-script-code" class="textarea" readonly rows="10" style="font-family:var(--font-mono);font-size:11.5px;line-height:1.5;white-space:pre;overflow-x:auto;">${esc(scriptCode)}</textarea>
+            </div>
+          </div>
+        `);
+        document.getElementById('m-close').onclick = closeCurrentModal;
+        document.getElementById('btn-gd-modal-copy').onclick = () => copyText(scriptCode);
+      }
+
+      function getEffectiveGdriveLastBackupDate() {
+        const localDate = String(state.gdriveBackup?.lastSuccessDate || '');
+        const remoteDate = String(state.prefs.ignition_cache?.gdrive_backup_meta?.lastSuccessDate || '');
+        if (!localDate) return remoteDate;
+        if (!remoteDate) return localDate;
+        return localDate >= remoteDate ? localDate : remoteDate;
+      }
+
+      async function uploadBackupToGoogleDrive(opts = {}) {
+        const manual = Boolean(opts.manual);
+        if (state.gdriveBackup.running) return { ok: false, skipped: true };
+
+        // Pick up any unsaved input values directly from Settings form if currently rendered
+        const urlEl = document.getElementById('gd-script-url');
+        const tokEl = document.getElementById('gd-secret-token');
+        const dirEl = document.getElementById('gd-folder-name');
+        if (urlEl) state.gdriveBackup.scriptUrl = urlEl.value.trim();
+        if (tokEl) state.gdriveBackup.secretToken = tokEl.value.trim();
+        if (dirEl) state.gdriveBackup.folderName = dirEl.value.trim() || 'MemoryHelper_Backups';
+        if (urlEl || tokEl || dirEl) persistGdriveBackupConfig();
+
+        const scriptUrl = String(state.gdriveBackup.scriptUrl || '').trim();
+        if (!scriptUrl) {
+          if (manual) {
+            const det = document.getElementById('gd-config-details');
+            if (det) det.open = true;
+            setTimeout(() => document.getElementById('gd-script-url')?.focus(), 40);
+            showToast('请先配置 Google Drive 备份脚本地址', 3400);
+          }
+          return { ok: false, unconfigured: true };
+        }
+        if (!/^https?:\/\//i.test(scriptUrl)) {
+          if (manual) showToast('脚本地址需以 https:// 开头', 3400);
+          return { ok: false, invalidUrl: true };
+        }
+
+        const dayKey = localDateKey();
+        const fileName = `双引擎认知完整存档-${dayKey}.json`;
+        const archive = buildFullBackupArchive();
+        const contentStr = JSON.stringify(archive, null, 2);
+
+        state.gdriveBackup.running = true;
+        state.gdriveBackup.lastError = '';
+        state.gdriveBackup._lastAttemptDate = dayKey;
+        state.gdriveBackup._lastAttemptMs = Date.now();
+        if (state.activeTab === 'settings') renderSettingsTab();
+
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 45000) : null;
+
+        try {
+          const res = await fetch(scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              token: state.gdriveBackup.secretToken || '',
+              folderName: state.gdriveBackup.folderName || 'MemoryHelper_Backups',
+              fileName,
+              retentionDays: Math.max(1, Number(state.gdriveBackup.retentionDays) || 30),
+              dateKey: dayKey,
+              content: contentStr
+            }),
+            redirect: 'follow',
+            signal: controller ? controller.signal : undefined
+          });
+
+          const rawText = await res.text();
+          let data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (_) {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            throw new Error('脚本返回了非 JSON 响应，请检查 Apps Script 部署权限是否已设为「任何人 (Anyone)」');
+          }
+          if (!res.ok || !data || data.ok === false) {
+            throw new Error(data?.error || `HTTP ${res.status}`);
+          }
+
+          const finalName = String(data.fileName || fileName);
+          const updatedAt = String(data.updatedAt || new Date().toISOString());
+          const prunedCount = Number(data.prunedCount) || 0;
+          const fileUrl = String(data.fileUrl || '');
+
+          state.gdriveBackup.lastSuccessDate = dayKey;
+          state.gdriveBackup.lastSuccessAt = updatedAt;
+          state.gdriveBackup.lastFileName = finalName;
+          state.gdriveBackup.lastFileUrl = fileUrl;
+          state.gdriveBackup.lastAction = String(data.action || 'created');
+          state.gdriveBackup.lastPrunedCount = prunedCount;
+          state.gdriveBackup.lastError = '';
+          persistGdriveBackupConfig();
+
+          // Mirror ONLY non-secret timestamp metadata to Supabase prefs so other devices skip redundant daily backup
+          state.prefs.ignition_cache = {
+            ...(state.prefs.ignition_cache || {}),
+            gdrive_backup_meta: {
+              lastSuccessDate: dayKey,
+              lastSuccessAt: updatedAt,
+              lastFileName: finalName
+            }
+          };
+          persistUserCache();
+          enqueueSyncOp({ type: 'save_prefs' });
+
+          trackActivity('system', 'gdrive_backup', null, {
+            manual,
+            file_name: finalName,
+            action: state.gdriveBackup.lastAction,
+            pruned_count: prunedCount,
+            size_bytes: contentStr.length
+          });
+
+          if (manual) {
+            const pruneHint = prunedCount > 0 ? `（已清理 ${prunedCount} 份超期旧备份）` : '';
+            const actionOpt = /^https?:\/\//i.test(fileUrl)
+              ? { label: '打开 ›', onClick: () => window.open(fileUrl, '_blank', 'noopener,noreferrer') }
+              : null;
+            showToast(`已备份到 Google Drive：${finalName}${pruneHint}`, 4200, actionOpt);
+          } else {
+            showToast('今日数据已自动备份到 Google Drive', 2800);
+          }
+          return { ok: true, data };
+        } catch (err) {
+          const msg = err?.name === 'AbortError'
+            ? 'Google Drive 备份超时（45秒），请稍后重试'
+            : (err?.message || 'Google Drive 备份失败');
+          state.gdriveBackup.lastError = msg;
+          persistGdriveBackupConfig();
+          showToast(`云端备份失败：${msg}`, 4600);
+          return { ok: false, error: msg };
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
+          state.gdriveBackup.running = false;
+          if (state.activeTab === 'settings') renderSettingsTab();
+        }
+      }
+
+      function maybeRunDailyCloudBackup(source = 'login') {
+        if (!state.session?.access_token) return;
+        const g = state.gdriveBackup;
+        if (!g || !g.autoDaily || !String(g.scriptUrl || '').trim()) return;
+        if (g.running) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        if (state.cards.length === 0 && state.forestNodes.length === 0) return;
+
+        const today = localDateKey();
+        if (getEffectiveGdriveLastBackupDate() === today) return;
+
+        const sched = String(g.scheduleTime || '00:00');
+        if (sched > '00:00') {
+          const now = new Date();
+          const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          if (nowHHMM < sched) return;
+        }
+
+        // Prevent rapid retry loops if endpoint failed earlier today (15-min auto cooldown)
+        if (g._lastAttemptDate === today && (Date.now() - (g._lastAttemptMs || 0)) < 15 * 60 * 1000) {
+          return;
+        }
+
+        uploadBackupToGoogleDrive({ manual: false, source });
+      }
+
+      let dailyBackupSchedulerBound = false;
+      function initDailyBackupScheduler() {
+        if (dailyBackupSchedulerBound) return;
+        dailyBackupSchedulerBound = true;
+        setInterval(() => maybeRunDailyCloudBackup('timer'), 30 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            maybeRunDailyCloudBackup('visible');
+          }
+        });
       }
 
       function startOfTodayMs() {
@@ -4180,7 +4525,9 @@
         localStorage.removeItem(STORAGE_KEYS.SESSION);
         localStorage.removeItem(STORAGE_KEYS.QUOTE_POOL);
         localStorage.removeItem(STORAGE_KEYS.AI_SPLIT_PROMPT);
+        localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKUP_LOCAL);
         state.sbConfig = { url: '', anonKey: '' };
+        state.gdriveBackup = { ...DEFAULT_GDRIVE_BACKUP_CFG, running: false, _lastAttemptDate: '', _lastAttemptMs: 0 };
         state.aiConfig = {
           preset: 'openai_astra',
           baseUrl: 'https://api.openai.com/v1',
@@ -7588,6 +7935,10 @@ ${domainRule}
           }
           if (state.activeTab === 'cabinet') renderCabinetTab();
           if (state.activeTab === 'settings') renderSettingsTab();
+
+          // Daily scheduled Google Drive auto-backup (runs cleanly AFTER live cloud data finishes loading!)
+          initDailyBackupScheduler();
+          maybeRunDailyCloudBackup('login');
         } catch (err) {
           if (!state.session?.access_token) return; // Auth wall already shown by handleSessionExpired
           if (hadCache || coreRendered) {
@@ -16648,30 +16999,122 @@ ${domainRule}
               </div>
             </details>
 
-            <!-- 4. Data Backup & Sync Status (Always 1-tap accessible, never buried inside analytics!) -->
-            <div class="card">
-              <h2 style="margin:0 0 10px;font-size:15px;font-weight:600;">数据备份与云端状态</h2>
-              ${!state.v2SchemaReady ? `
-                <div class="inline-notice sage" style="margin-bottom:10px;">
-                  云端新表尚未初始化，目前森林与渴望数据已安全暂存在本机；到 Supabase 运行迁移 SQL 后即可自动上云。
-                </div>
-              ` : (!state.v3ForestSchemaReady ? `
-                <div class="inline-notice sage" style="margin-bottom:10px;">
-                  当前问题森林正以 2.0 兼容模式正常同步云端（所有新问题与 3.0 属性均已安全上云）。在 Supabase 运行 3.0 迁移 SQL 并执行 <code>notify pgrst, 'reload schema';</code> 后将自动切回原生 3.0 列。
-                </div>
-              ` : '')}
-              <div style="display:flex;flex-direction:column;gap:9px;">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
-                  <button type="button" class="btn btn-soft btn-sm" id="btn-export-json">导出 3.0 完整存档</button>
-                  <label class="btn btn-soft btn-sm" style="margin:0;cursor:pointer;">
-                    导入存档
-                    <input id="input-import-json" type="file" accept="application/json" class="hidden" />
-                  </label>
-                </div>
+            <!-- 4. Data Backup & Google Drive Sync (Local Backup + Cloud Backup + Daily Auto-Backup) -->
+            <div class="card" id="settings-backup-card">
+              ${(() => {
+                const gd = state.gdriveBackup || DEFAULT_GDRIVE_BACKUP_CFG;
+                const todayKey = localDateKey();
+                const effectiveDate = getEffectiveGdriveLastBackupDate();
+                const remoteMeta = state.prefs.ignition_cache?.gdrive_backup_meta || null;
+                const effectiveAt = gd.lastSuccessDate >= (remoteMeta?.lastSuccessDate || '')
+                  ? (gd.lastSuccessAt || remoteMeta?.lastSuccessAt || '')
+                  : (remoteMeta?.lastSuccessAt || gd.lastSuccessAt || '');
+                const effectiveFile = gd.lastSuccessDate >= (remoteMeta?.lastSuccessDate || '')
+                  ? (gd.lastFileName || remoteMeta?.lastFileName || '')
+                  : (remoteMeta?.lastFileName || gd.lastFileName || '');
+                const backedUpToday = effectiveDate === todayKey;
+                const hasUrl = Boolean(String(gd.scriptUrl || '').trim());
+                const badgeHtml = gd.running
+                  ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:var(--terra-soft);color:var(--terra);font-weight:500;">正在备份...</span>`
+                  : (backedUpToday
+                    ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:var(--sage-soft);color:var(--sage);font-weight:500;">今日已云端备份</span>`
+                    : (hasUrl
+                      ? `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-soft);color:var(--ink-muted);">今日待备份</span>`
+                      : `<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-soft);color:var(--ink-muted);">未配置云盘</span>`));
+                const mz = getMetaZeroStatus();
+                const scheduleOptions = [
+                  { val: '00:00', label: '每天首次登录立即备份' },
+                  { val: '08:00', label: '每天 08:00 后自动备份' },
+                  { val: '12:00', label: '每天 12:00 后自动备份' },
+                  { val: '18:00', label: '每天 18:00 后自动备份' },
+                  { val: '21:00', label: '每天 21:00 后自动备份' },
+                  { val: '23:00', label: '每天 23:00 后自动备份' }
+                ];
+                return `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                    <h2 style="margin:0;font-size:15px;font-weight:600;">数据备份与云端状态</h2>
+                    <div id="gd-status-badge">${badgeHtml}</div>
+                  </div>
+                  ${!state.v2SchemaReady ? `
+                    <div class="inline-notice sage" style="margin-bottom:10px;">
+                      云端新表尚未初始化，目前森林与渴望数据已安全暂存在本机；到 Supabase 运行迁移 SQL 后即可自动上云。
+                    </div>
+                  ` : (!state.v3ForestSchemaReady ? `
+                    <div class="inline-notice sage" style="margin-bottom:10px;">
+                      当前问题森林正以 2.0 兼容模式正常同步云端（所有新问题与 3.0 属性均已安全上云）。在 Supabase 运行 3.0 迁移 SQL 并执行 <code>notify pgrst, 'reload schema';</code> 后将自动切回原生 3.0 列。
+                    </div>
+                  ` : '')}
+                  <div style="display:flex;flex-direction:column;gap:10px;">
+                    <!-- Two Primary Backup Buttons: Local & Cloud -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+                      <button type="button" class="btn btn-soft btn-sm" id="btn-backup-local">备份到本地</button>
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-backup-cloud" ${gd.running ? 'disabled' : ''}>${gd.running ? '正在备份...' : '备份到云端'}</button>
+                    </div>
 
-                ${(() => {
-                  const mz = getMetaZeroStatus();
-                  return `
+                    <!-- Daily Google Drive Auto-Backup Panel -->
+                    <div class="card-soft" style="padding:11px 12px;display:flex;flex-direction:column;gap:8px;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;">
+                          <input type="checkbox" id="gd-auto-toggle" ${gd.autoDaily ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--sage);" />
+                          <span>每天登录自动同步 Google Drive</span>
+                        </label>
+                      </div>
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span style="font-size:11.5px;color:var(--ink-muted);">定时策略（按日存档 · 同天覆盖 · 留 30 天）</span>
+                        <select id="gd-schedule-time" class="select" style="width:auto;min-height:30px;padding:4px 26px 4px 9px;font-size:12px;">
+                          ${scheduleOptions.map(opt => `<option value="${opt.val}" ${(gd.scheduleTime || '00:00') === opt.val ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div id="gd-last-status" style="font-size:11.5px;color:var(--ink-muted);line-height:1.55;">
+                        ${effectiveAt ? `
+                          <span>上次云端备份：${esc(formatTime(effectiveAt))}${effectiveFile ? ` · ${esc(effectiveFile)}` : ''}</span>
+                          ${/^https?:\/\//i.test(gd.lastFileUrl || '') ? ` <a href="${esc(gd.lastFileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--sage);text-decoration:underline;margin-left:4px;">打开 Drive ↗</a>` : ''}
+                        ` : `<span>暂未执行过 Google Drive 云端备份</span>`}
+                      </div>
+                      ${gd.lastError ? `
+                        <div class="inline-notice terra" style="margin:0;padding:7px 10px;font-size:11.5px;">
+                          上次备份失败：${esc(gd.lastError)}
+                        </div>
+                      ` : ''}
+
+                      <details id="gd-config-details" ${!hasUrl ? 'open' : ''} style="padding-top:6px;border-top:1px solid var(--border-soft);">
+                        <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
+                          <span style="font-weight:500;">Google Drive 脚本配置</span>
+                          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:${hasUrl ? 'var(--sage)' : 'var(--terra)'};">
+                            <span>${hasUrl ? '已配置' : '待配置'}</span>
+                            <span style="color:var(--ink-muted);display:inline-flex;">${ICONS.chevronRight}</span>
+                          </span>
+                        </summary>
+                        <div style="margin-top:9px;display:flex;flex-direction:column;gap:8px;">
+                          <div>
+                            <label class="field-label" for="gd-script-url" style="margin-bottom:4px;">Apps Script Web App 地址（仅存本机）</label>
+                            <input id="gd-script-url" class="input" type="url" style="font-size:12.5px;padding:8px 10px;" value="${esc(gd.scriptUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+                          </div>
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <div>
+                              <label class="field-label" for="gd-secret-token" style="margin-bottom:4px;">安全口令（选填）</label>
+                              <input id="gd-secret-token" class="input" type="password" style="font-size:12.5px;padding:8px 10px;" value="${esc(gd.secretToken || '')}" placeholder="与脚本一致，可留空" autocomplete="off" />
+                            </div>
+                            <div>
+                              <label class="field-label" for="gd-folder-name" style="margin-bottom:4px;">Drive 文件夹名</label>
+                              <input id="gd-folder-name" class="input" type="text" style="font-size:12.5px;padding:8px 10px;" value="${esc(gd.folderName || 'MemoryHelper_Backups')}" placeholder="MemoryHelper_Backups" />
+                            </div>
+                          </div>
+                          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                            <button type="button" class="btn btn-primary btn-xs" id="btn-gd-save" style="padding:0 6px;">保存配置</button>
+                            <button type="button" class="btn btn-sage-soft btn-xs" id="btn-gd-copy-script" style="padding:0 6px;">复制脚本</button>
+                            <button type="button" class="btn btn-soft btn-xs" id="btn-gd-guide" style="padding:0 6px;">部署说明</button>
+                          </div>
+                        </div>
+                      </details>
+                    </div>
+
+                    <!-- Local Archive Restore -->
+                    <label class="btn btn-soft btn-xs btn-block" style="margin:0;cursor:pointer;">
+                      从本地存档导入恢复
+                      <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+                    </label>
+
                     <div class="card-soft" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                       <div style="font-size:12px;color:var(--ink-secondary);line-height:1.5;">
                         <div style="font-weight:500;color:var(--ink);">第 0 号元知识种子</div>
@@ -16681,9 +17124,9 @@ ${domainRule}
                         ${ICONS.sparkle} <span>导入/恢复第 0 号元知识</span>
                       </button>
                     </div>
-                  `;
-                })()}
-              </div>
+                  </div>
+                `;
+              })()}
             </div>
 
             <!-- 4. Account Management & Local Device Security -->
@@ -17086,23 +17529,62 @@ ${domainRule}
         // Export AI System Diagnosis Package (Markdown / JSON)
         document.getElementById('btn-export-md').onclick = () => openDiagnosisReportModal(state.lab.range);
 
-        // Export 2.0 Full Cold Backup Archive
-        document.getElementById('btn-export-json').onclick = () => {
-          const archive = {
-            app: 'neihua-dual-engine',
-            version: 3,
-            exported_at: new Date().toISOString(),
-            prefs: state.prefs,
-            cards: state.cards,
-            forest_nodes: state.forestNodes,
-            desire_anchors: state.desireAnchors,
-            cabinet_proposals: state.cabinetProposals,
-            activity_logs: state.activityLogs.filter(l => !l._undone)
+        // Two Primary Backup Actions: Backup to Local & Backup to Google Drive Cloud
+        const btnBackupLocal = document.getElementById('btn-backup-local');
+        if (btnBackupLocal) btnBackupLocal.onclick = () => exportBackupToLocal();
+
+        const btnBackupCloud = document.getElementById('btn-backup-cloud');
+        if (btnBackupCloud) btnBackupCloud.onclick = () => uploadBackupToGoogleDrive({ manual: true });
+
+        const gdAutoToggle = document.getElementById('gd-auto-toggle');
+        if (gdAutoToggle) {
+          gdAutoToggle.onchange = () => {
+            state.gdriveBackup.autoDaily = gdAutoToggle.checked;
+            persistGdriveBackupConfig();
+            showToast(gdAutoToggle.checked ? '已开启每日登录自动备份' : '已暂停每日自动备份');
+            if (gdAutoToggle.checked) maybeRunDailyCloudBackup('toggle');
           };
-          const day = localDateKey();
-          downloadFile(JSON.stringify(archive, null, 2), `双引擎认知完整存档-${day}.json`, 'application/json;charset=utf-8');
-          showToast('2.0 完整存档已下载，可存入网盘兜底');
-        };
+        }
+
+        const gdScheduleSel = document.getElementById('gd-schedule-time');
+        if (gdScheduleSel) {
+          gdScheduleSel.onchange = () => {
+            state.gdriveBackup.scheduleTime = gdScheduleSel.value || '00:00';
+            persistGdriveBackupConfig();
+            showToast('已更新每日定时备份策略');
+          };
+        }
+
+        const btnGdSave = document.getElementById('btn-gd-save');
+        if (btnGdSave) {
+          btnGdSave.onclick = () => {
+            const urlVal = (document.getElementById('gd-script-url')?.value || '').trim();
+            const tokVal = (document.getElementById('gd-secret-token')?.value || '').trim();
+            const dirVal = (document.getElementById('gd-folder-name')?.value || '').trim() || 'MemoryHelper_Backups';
+            if (urlVal && !/^https?:\/\//i.test(urlVal)) {
+              showToast('脚本地址需以 https:// 开头', 3400);
+              return;
+            }
+            state.gdriveBackup.scriptUrl = urlVal;
+            state.gdriveBackup.secretToken = tokVal;
+            state.gdriveBackup.folderName = dirVal;
+            state.gdriveBackup.lastError = '';
+            persistGdriveBackupConfig();
+            renderSettingsTab();
+            showToast(urlVal ? '已保存 Google Drive 备份配置' : '已清除 Google Drive 脚本地址');
+          };
+        }
+
+        const btnGdCopy = document.getElementById('btn-gd-copy-script');
+        if (btnGdCopy) {
+          btnGdCopy.onclick = () => {
+            const liveTok = (document.getElementById('gd-secret-token')?.value || '').trim();
+            copyText(buildGdriveAppsScriptCode(liveTok));
+          };
+        }
+
+        const btnGdGuide = document.getElementById('btn-gd-guide');
+        if (btnGdGuide) btnGdGuide.onclick = () => openGdriveSetupGuideModal();
 
         // Idempotent 1.0 + 2.0 JSON Import (Preserves UUIDs, zero duplicates)
         document.getElementById('input-import-json').onchange = async (e) => {
