@@ -2296,6 +2296,47 @@
       opacity: 0.72;
     }
 
+    .drag-grip-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 5px 4px 2px;
+      margin: -4px 0 -4px -4px;
+      color: var(--ink-muted);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      flex-shrink: 0;
+      opacity: 0.62;
+      border-radius: 6px;
+      transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .drag-grip-handle:hover {
+      opacity: 1;
+      color: var(--sage);
+      background: var(--sage-soft);
+    }
+
+    .drag-grip-handle:active {
+      cursor: grabbing;
+    }
+
+    .inline-dbl-editable {
+      border-radius: 8px;
+      cursor: text;
+      transition: background-color 0.15s ease;
+    }
+
+    .inline-dbl-editable:hover {
+      background: rgba(45, 76, 56, 0.05);
+    }
+
+    html.dark .inline-dbl-editable:hover {
+      background: rgba(138, 175, 148, 0.08);
+    }
+
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -13710,8 +13751,182 @@ ${domainRule}
         };
       }
 
-      // --- Custom Sibling Ordering & Edit-Mode Vertical Drag-to-Reorder Helpers ---
+      // --- Custom Sibling Ordering, Always-Ready Handle Drag-Reorder & Double-Click Inline Auto-Save Helpers ---
       const DRAG_GRIP_ICON = `<span class="drag-grip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg></span>`;
+      const DRAG_HANDLE_HTML = `<span class="drag-grip-handle" data-drag-handle="1" title="按住拖动调序" aria-label="按住拖动调序"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg></span>`;
+
+      function flashDrawerAutoSaved(hintId) {
+        const hint = document.getElementById(hintId);
+        if (!hint) return;
+        hint.style.opacity = '1';
+        clearTimeout(hint._t);
+        hint._t = setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 1500);
+      }
+
+      function wireDoubleTapEdit(el, onTrigger) {
+        if (!el || typeof onTrigger !== 'function') return;
+        let lastTriggerAt = 0;
+        let lastTouchEndAt = 0;
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        const fire = (e) => {
+          const now = Date.now();
+          if (now - lastTriggerAt < 350) return;
+          lastTriggerAt = now;
+          onTrigger(e);
+        };
+
+        el.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button, a, input, textarea, select, [data-drag-handle]')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          fire(e);
+        });
+
+        el.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        el.addEventListener('touchend', (e) => {
+          if (e.target.closest('button, a, input, textarea, select, [data-drag-handle]')) return;
+          if (e.changedTouches.length !== 1) return;
+          const t = e.changedTouches[0];
+          if (Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 16) {
+            lastTouchEndAt = 0;
+            return;
+          }
+          const now = Date.now();
+          if (now - lastTouchEndAt > 40 && now - lastTouchEndAt < 320) {
+            lastTouchEndAt = 0;
+            e.preventDefault();
+            fire(e);
+          } else {
+            lastTouchEndAt = now;
+          }
+        });
+      }
+
+      function activateInlineAutoSaveEditor(displayEl, opts = {}) {
+        if (!displayEl || !displayEl.parentNode || displayEl.dataset.editing === '1') return;
+        const multiline = Boolean(opts.multiline);
+        const allowEmpty = Boolean(opts.allowEmpty);
+        const initialVal = String(opts.getValue ? opts.getValue() : (displayEl.textContent || ''));
+        const placeholder = String(opts.placeholder || '');
+        const emptyText = String(opts.emptyText || '');
+        const maxLength = Number(opts.maxLength) || 0;
+        const onSave = opts.onSave;
+
+        const editor = document.createElement(multiline ? 'textarea' : 'input');
+        if (!multiline) editor.type = 'text';
+        if (maxLength > 0) editor.maxLength = maxLength;
+        if (opts.editorId) editor.id = opts.editorId;
+        editor.className = multiline ? 'textarea textarea-autogrow' : (opts.inputClass || 'inline-edit-title');
+        editor.placeholder = placeholder;
+        editor.value = initialVal;
+        if (multiline) editor.rows = 1;
+
+        displayEl.dataset.editing = '1';
+        displayEl.classList.add('hidden');
+        displayEl.parentNode.insertBefore(editor, displayEl.nextSibling);
+
+        if (multiline) {
+          autoGrowTextarea(editor);
+          requestAnimationFrame(() => autoGrowTextarea(editor));
+        }
+        editor.focus();
+        if (!multiline) {
+          try { editor.setSelectionRange(editor.value.length, editor.value.length); } catch {}
+        }
+
+        let lastSavedVal = initialVal;
+        let debounceTimer = null;
+        let closed = false;
+
+        const persistIfChanged = (val, isFinal) => {
+          const trimmed = val.trim();
+          if (!allowEmpty && !trimmed) {
+            if (isFinal) showToast(opts.emptyError || '内容不能为空');
+            return lastSavedVal;
+          }
+          const normalized = maxLength > 0 ? trimmed.slice(0, maxLength) : trimmed;
+          if (normalized !== lastSavedVal.trim()) {
+            lastSavedVal = normalized;
+            if (typeof onSave === 'function') onSave(normalized, { isFinal });
+          }
+          return lastSavedVal;
+        };
+
+        editor.addEventListener('input', () => {
+          if (multiline) autoGrowTextarea(editor);
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            if (!closed) persistIfChanged(editor.value, false);
+          }, 650);
+        });
+
+        const finish = (commit) => {
+          if (closed) return;
+          closed = true;
+          clearTimeout(debounceTimer);
+          let finalVal = initialVal;
+          if (commit) {
+            finalVal = persistIfChanged(editor.value, true);
+          } else if (lastSavedVal !== initialVal) {
+            lastSavedVal = initialVal;
+            if (typeof onSave === 'function') onSave(initialVal.trim(), { isFinal: true, reverted: true });
+            finalVal = initialVal;
+          }
+          editor.remove();
+          displayEl.dataset.editing = '';
+          if (typeof opts.renderDisplay === 'function') {
+            opts.renderDisplay(displayEl, finalVal);
+          } else {
+            displayEl.textContent = finalVal || emptyText;
+          }
+          displayEl.classList.remove('hidden');
+        };
+
+        editor.addEventListener('blur', () => finish(true));
+        editor.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            finish(false);
+          } else if (!multiline && e.key === 'Enter') {
+            e.preventDefault();
+            finish(true);
+          } else if (multiline && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            finish(true);
+          }
+        });
+      }
+
+      function saveInlineDesireForNode(node, text) {
+        const val = String(text || '').trim();
+        const desires = getDesireAnchorsForRoot(node);
+        if (desires.length > 0) {
+          const primary = desires[0];
+          if (!val) return;
+          if (primary.use_polished && primary.polished_text) {
+            updateDesireAnchorOptimistic(primary.id, { polished_text: val });
+          } else {
+            updateDesireAnchorOptimistic(primary.id, { raw_text: val });
+          }
+        } else if (val) {
+          createDesireAnchorOptimistic({
+            raw_text: val,
+            scene_tags: [node.short_title || node.tree_label || '问题'],
+            linked_node_id: node.id
+          });
+        }
+        renderForestTab();
+        scheduleIgnitionPreheat();
+      }
 
       function getForestChildOrderMap() {
         const raw = state.prefs.ignition_cache?.forest_child_order;
@@ -13755,10 +13970,19 @@ ${domainRule}
         return true;
       }
 
-      function wireVerticalDragReorder(listEl) {
+      function wireVerticalDragReorder(listEl, opts = {}) {
         if (!listEl) return;
+        const handleSelector = opts.handleSelector || null;
+        const onOrderChange = typeof opts.onOrderChange === 'function' ? opts.onOrderChange : null;
         let draggingEl = null;
         let activePointerId = null;
+        let startOrderIds = [];
+
+        const readCurrentOrder = () =>
+          Array.from(listEl.children)
+            .filter(el => el.hasAttribute('data-reorder-id'))
+            .map(el => el.getAttribute('data-reorder-id'))
+            .filter(Boolean);
 
         const finishDrag = (e) => {
           if (!draggingEl) return;
@@ -13767,18 +13991,29 @@ ${domainRule}
           if (activePointerId !== null && listEl.hasPointerCapture?.(activePointerId)) {
             try { listEl.releasePointerCapture(activePointerId); } catch {}
           }
+          const finalOrder = readCurrentOrder();
+          const changed = finalOrder.length === startOrderIds.length
+            && finalOrder.some((id, idx) => id !== startOrderIds[idx]);
           draggingEl = null;
           activePointerId = null;
+          listEl.dataset.justDragged = '1';
+          setTimeout(() => { if (listEl) listEl.dataset.justDragged = ''; }, 180);
+          if (changed && onOrderChange) {
+            onOrderChange(finalOrder);
+          }
         };
 
         listEl.addEventListener('pointerdown', (e) => {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (handleSelector && !e.target.closest(handleSelector)) return;
           const row = e.target.closest('[data-reorder-id]');
           if (!row || !listEl.contains(row)) return;
           if (listEl.querySelectorAll('[data-reorder-id]').length < 2) return;
           e.preventDefault();
+          e.stopPropagation();
           draggingEl = row;
           activePointerId = e.pointerId;
+          startOrderIds = readCurrentOrder();
           row.classList.add('is-dragging');
           try { listEl.setPointerCapture(e.pointerId); } catch {}
         });
@@ -13813,12 +14048,11 @@ ${domainRule}
         listEl.addEventListener('lostpointercapture', finishDrag);
       }
 
-      // --- 3.0 Drawer 1: Observation Insight Node Drawer (Unified Top Bar + Expanded Detail + Collapsed Correction) ---
+      // --- 3.0 Drawer 1: Observation Insight Node Drawer (Double-Click Inline Auto-Save + Direct Handle Drag) ---
       function openObservationNodeDrawer(nodeRef, opts = {}) {
         const node = state.forestNodes.find(n => n.id === nodeRef.id) || nodeRef;
         if (!node) return;
-        const drawerOpts = (typeof opts === 'boolean') ? { editMode: opts } : (opts || {});
-        const editMode = Boolean(drawerOpts.editMode);
+        const drawerOpts = (typeof opts === 'boolean') ? {} : (opts || {});
         const moreMenuOpen = Boolean(drawerOpts.moreMenuOpen);
         const parentNode = node.parent_id ? state.forestNodes.find(n => n.id === node.parent_id) : null;
         const rootNode = node.parent_id ? getRootProblemForNode(node.id) : null;
@@ -13828,54 +14062,42 @@ ${domainRule}
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- Unified Top Bar matching Sub-Problem Drawer: Type + [归档 | 编辑 | ⋯ | ×] -->
+            <!-- Unified Top Bar (Zero Edit Button — Double-Click Inline Auto-Save): Type + [归档 | ⋯ | ×] -->
             <div style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <span class="meta-tag-chip amber" id="obs-refute-chip" style="white-space:nowrap;">◎ 观察认识${curRefuted ? ' · 已归档' : ''}</span>
+                <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                  <span class="meta-tag-chip amber" id="obs-refute-chip" style="white-space:nowrap;">◎ 观察认识${curRefuted ? ' · 已归档' : ''}</span>
+                  <span id="obs-autosave-hint" style="font-size:11px;color:var(--sage);opacity:0;transition:opacity 0.2s ease;white-space:nowrap;">已自动保存</span>
+                </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  ${editMode ? `
-                    <button type="button" class="btn btn-primary btn-xs" id="obs-ed-save" style="min-height:28px;padding:0 10px;">保存</button>
-                    <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;">取消</button>
-                  ` : `
-                    <button type="button" class="btn btn-sage-soft btn-xs" id="obs-toggle-refute" style="min-height:28px;padding:0 10px;white-space:nowrap;">${curRefuted ? '恢复' : '归档'}</button>
-                    <button type="button" class="btn btn-soft btn-xs" id="obs-toggle-edit" style="min-height:28px;padding:0 10px;white-space:nowrap;">编辑</button>
-                    <button type="button" class="btn-ghost btn-xs" id="obs-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>
-                    <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
-                  `}
+                  <button type="button" class="btn btn-sage-soft btn-xs" id="obs-toggle-refute" style="min-height:28px;padding:0 10px;white-space:nowrap;">${curRefuted ? '恢复' : '归档'}</button>
+                  <button type="button" class="btn-ghost btn-xs" id="obs-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>
+                  <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
                 </div>
               </div>
               ${renderNodeHierarchyLinesHtml(node, parentNode, rootNode, 'obs')}
               <div style="min-width:0;">
-                ${editMode ? `
-                  <input id="obs-ed-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="核心认识标题" />
-                ` : `
-                  <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;${curRefuted ? 'text-decoration:line-through;opacity:0.75;' : ''}">${esc(node.short_title)}</h3>
-                `}
+                <h3 id="obs-title-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:16px;font-weight:600;line-height:1.45;${curRefuted ? 'text-decoration:line-through;opacity:0.75;' : ''}">${esc(node.short_title)}</h3>
               </div>
             </div>
 
-            ${moreMenuOpen && !editMode ? `
+            ${moreMenuOpen ? `
               <div class="card-soft anim-up" id="obs-more-menu" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
                 <button type="button" class="btn btn-soft btn-xs" id="obs-archive-node">移出列表</button>
                 <button type="button" class="btn btn-terra btn-xs" id="obs-del">删除观察</button>
               </div>
             ` : ''}
 
-            <!-- Detailed Description: Expanded by default, auto-height without inner scrollbar -->
-            ${editMode ? `
-              <div class="card-soft" style="padding:11px 12px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--sage-border);">
-                <label class="field-label" for="obs-ed-detail" style="margin:0;">详细描述</label>
-                <textarea id="obs-ed-detail" class="textarea textarea-autogrow" rows="1" placeholder="现象、案例或来源">${esc(node.raw_problem)}</textarea>
+            <!-- Detailed Description: Expanded by default, double-click to edit inline & auto-save -->
+            <details class="card-soft desc-details-box obs-desc-box" id="obs-detail-desc-details" open style="padding:9px 12px;">
+              <summary class="settings-collapse-summary" style="font-size:12px;color:#9A6421;">
+                <span style="font-weight:600;">详细描述</span>
+                <span style="display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+              </summary>
+              <div style="margin-top:9px;padding-top:9px;border-top:1px dashed rgba(199,178,153,0.6);">
+                <p id="obs-raw-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13.5px;line-height:1.65;color:${node.raw_problem ? 'var(--ink)' : 'var(--ink-muted)'};white-space:pre-wrap;">${esc(node.raw_problem || '双击填写详细描述')}</p>
               </div>
-            ` : `
-              <details class="card-soft desc-details-box obs-desc-box" id="obs-detail-desc-details" open style="padding:9px 12px;">
-                <summary class="settings-collapse-summary" style="font-size:12px;color:#9A6421;">
-                  <span style="font-weight:600;">详细描述</span>
-                  <span style="display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                </summary>
-                <p style="margin:9px 0 0;padding-top:9px;border-top:1px dashed rgba(199,178,153,0.6);font-size:13.5px;line-height:1.65;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无详细描述')}</p>
-              </details>
-            `}
+            </details>
 
             <!-- Single-Row Primary Actions right below Detailed Description: 派生子问题 | 沉淀为卡片 -->
             <div id="obs-primary-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -13899,24 +14121,17 @@ ${domainRule}
 
             ${children.length ? `
               <div id="obs-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">子问题 (${children.length})${editMode && children.length > 1 ? ' · 拖动调序' : ''}</div>
+                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">子问题 (${children.length})</div>
                 <div id="obs-sub-problems-list" style="display:flex;flex-direction:column;gap:6px;">
-                  ${children.map(ch => editMode ? `
-                    <div class="node-sub-row${children.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(ch.id)}">
+                  ${children.map(ch => `
+                    <div class="node-sub-row" data-obs-open-child="${esc(ch.id)}" data-reorder-id="${esc(ch.id)}" role="button" tabindex="0">
                       <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                        ${children.length > 1 ? DRAG_GRIP_ICON : ''}
-                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
-                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
-                      </span>
-                    </div>
-                  ` : `
-                    <button type="button" class="node-sub-row" data-obs-open-child="${esc(ch.id)}">
-                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        ${children.length > 1 ? DRAG_HANDLE_HTML : ''}
                         <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
                         <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
                       </span>
                       <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                    </button>
+                    </div>
                   `).join('')}
                 </div>
               </div>
@@ -13942,10 +14157,65 @@ ${domainRule}
         const closeBtn = document.getElementById('m-close');
         if (closeBtn) closeBtn.onclick = closeCurrentModal;
         wireNodeHierarchyJumps(parentNode, rootNode, 'obs');
-        if (editMode) {
-          wireVerticalDragReorder(document.getElementById('obs-sub-problems-list'));
-          setTimeout(() => document.getElementById('obs-ed-title')?.focus(), 40);
+
+        // Double-click inline auto-save for Title & Detailed Description
+        const obsTitleEl = document.getElementById('obs-title-display');
+        if (obsTitleEl) {
+          wireDoubleTapEdit(obsTitleEl, () => {
+            activateInlineAutoSaveEditor(obsTitleEl, {
+              editorId: 'obs-ed-title',
+              maxLength: 60,
+              placeholder: '核心认识标题',
+              emptyError: '核心认识不能为空',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).short_title || '',
+              onSave: (val) => {
+                updateForestNodeOptimistic(node.id, { short_title: val, last_touched_at: new Date().toISOString() });
+                renderForestTab();
+                flashDrawerAutoSaved('obs-autosave-hint');
+              }
+            });
+          });
         }
+        const obsRawEl = document.getElementById('obs-raw-display');
+        if (obsRawEl) {
+          wireDoubleTapEdit(obsRawEl, () => {
+            activateInlineAutoSaveEditor(obsRawEl, {
+              editorId: 'obs-ed-detail',
+              multiline: true,
+              allowEmpty: true,
+              placeholder: '现象、案例或来源',
+              emptyText: '双击填写详细描述',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).raw_problem || '',
+              renderDisplay: (el, val) => {
+                el.textContent = val || '双击填写详细描述';
+                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+              },
+              onSave: (val) => {
+                const cur = state.forestNodes.find(x => x.id === node.id) || node;
+                updateForestNodeOptimistic(node.id, { raw_problem: val || cur.short_title, last_touched_at: new Date().toISOString() });
+                renderForestTab();
+                flashDrawerAutoSaved('obs-autosave-hint');
+              }
+            });
+          });
+        }
+
+        // Direct drag-handle reorder with immediate auto-save for derived sub-problems
+        const obsSubListEl = document.getElementById('obs-sub-problems-list');
+        if (obsSubListEl && children.length > 1) {
+          wireVerticalDragReorder(obsSubListEl, {
+            handleSelector: '[data-drag-handle]',
+            onOrderChange: (orderedIds) => {
+              if (saveChildrenOrderForNode(node.id, orderedIds)) {
+                const targetRoot = getRootProblemForNode(node.id) || node;
+                autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
+                renderForestTab();
+                flashDrawerAutoSaved('obs-autosave-hint');
+              }
+            }
+          });
+        }
+
         document.getElementById('obs-add-child').onclick = () => {
           pushModalReturn(() => {
             const cur = state.forestNodes.find(x => x.id === node.id);
@@ -13953,11 +14223,10 @@ ${domainRule}
           });
           openMinimalForestNodeModal({ mode: 'child', parentNode: node, nodeKind: 'problem' });
         };
-        document.getElementById('obs-toggle-edit').onclick = () => openObservationNodeDrawer(node, { editMode: !editMode, moreMenuOpen: false });
 
         const obsToggleMore = document.getElementById('obs-toggle-more');
         if (obsToggleMore) {
-          obsToggleMore.onclick = () => openObservationNodeDrawer(node, { editMode: false, moreMenuOpen: !moreMenuOpen });
+          obsToggleMore.onclick = () => openObservationNodeDrawer(node, { moreMenuOpen: !moreMenuOpen });
         }
 
         const obsArchiveBtn = document.getElementById('obs-archive-node');
@@ -13968,32 +14237,6 @@ ${domainRule}
             closeModal();
             renderForestTab();
             showToast('已移出当前列表');
-          };
-        }
-
-        const obsEdSave = document.getElementById('obs-ed-save');
-        if (obsEdSave) {
-          obsEdSave.onclick = () => {
-            const nt = (document.getElementById('obs-ed-title')?.value || '').trim();
-            const nd = (document.getElementById('obs-ed-detail')?.value || '').trim();
-            if (!nt) { showToast('核心认识不能为空'); return; }
-            const initialChildIds = children.map(x => x.id);
-            const reorderedChildIds = Array.from(document.querySelectorAll('#obs-sub-problems-list [data-reorder-id]'))
-              .map(el => el.getAttribute('data-reorder-id'))
-              .filter(Boolean);
-            const childOrderChanged = reorderedChildIds.length === initialChildIds.length
-              && reorderedChildIds.some((id, idx) => id !== initialChildIds[idx]);
-            if (childOrderChanged) {
-              saveChildrenOrderForNode(node.id, reorderedChildIds);
-            }
-            const updated = updateForestNodeOptimistic(node.id, { short_title: nt.slice(0, 60), raw_problem: nd || nt });
-            if (childOrderChanged) {
-              const targetRoot = getRootProblemForNode(node.id) || node;
-              autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
-            }
-            renderForestTab();
-            openObservationNodeDrawer(updated || node, { editMode: false });
-            showToast('已更新观察认识');
           };
         }
 
@@ -14018,18 +14261,26 @@ ${domainRule}
           obsRefuteBtn.onclick = () => {
             const nextRefuted = !curRefuted;
             curRefuted = nextRefuted;
-            const updated = updateForestNodeOptimistic(node.id, { is_refuted: nextRefuted });
+            updateForestNodeOptimistic(node.id, { is_refuted: nextRefuted });
             renderForestTab();
-            openObservationNodeDrawer(updated || node, { editMode: false, moreMenuOpen: false });
+            const chip = document.getElementById('obs-refute-chip');
+            if (chip) chip.textContent = `◎ 观察认识${nextRefuted ? ' · 已归档' : ''}`;
+            obsRefuteBtn.textContent = nextRefuted ? '恢复' : '归档';
+            const tEl = document.getElementById('obs-title-display');
+            if (tEl) {
+              tEl.style.textDecoration = nextRefuted ? 'line-through' : '';
+              tEl.style.opacity = nextRefuted ? '0.75' : '';
+            }
             showToast(nextRefuted ? '已归档留存，不再喂给 AI 作为前提' : '已恢复为本树有效共识');
           };
         }
 
         document.getElementById('obs-to-card').onclick = () => {
-          const root = getRootProblemForNode(node.id);
-          state.capture.front = `${root ? `【围绕：${root.short_title}】\n` : ''}${node.raw_problem}`;
+          const latest = state.forestNodes.find(x => x.id === node.id) || node;
+          const root = getRootProblemForNode(latest.id);
+          state.capture.front = `${root ? `【围绕：${root.short_title}】\n` : ''}${latest.raw_problem}`;
           state.capture.anchor = '';
-          state.capture.evoInit = node.short_title;
+          state.capture.evoInit = latest.short_title;
           state.capture.domainTag = '';
           state.capture.formFilledByAi = true;
           state.capture.aiPendingOverwrite = null;
@@ -14045,19 +14296,21 @@ ${domainRule}
           if (!val) { showToast('先写一句补充或修正'); return; }
           const nextHist = [...history, { at: new Date().toISOString(), source: '补充修正', content: val, next_step: '' }];
           const updated = updateForestNodeOptimistic(node.id, { analysis_history: nextHist, last_touched_at: new Date().toISOString() });
-          openObservationNodeDrawer(updated || node, false);
+          openObservationNodeDrawer(updated || node);
           showToast('已追加修正记录');
         };
 
-        document.querySelectorAll('[data-obs-open-child]').forEach(btn => {
-          btn.onclick = () => {
-            const ch = state.forestNodes.find(x => x.id === btn.getAttribute('data-obs-open-child'));
+        document.querySelectorAll('[data-obs-open-child]').forEach(row => {
+          row.onclick = (e) => {
+            if (e.target.closest('[data-drag-handle]')) return;
+            if (obsSubListEl && obsSubListEl.dataset.justDragged === '1') return;
+            const ch = state.forestNodes.find(x => x.id === row.getAttribute('data-obs-open-child'));
             if (ch) openForestNodeDrawer(ch);
           };
         });
       }
 
-      // --- 3.0 Drawer 2: Clear Execution Card Drawer (Unified Top Bar, Inline Status Dropdown, Expanded Desc, Step Drag-Reorder, Collapsed Details) ---
+      // --- 3.0 Drawer 2: Clear Execution Card Drawer (Double-Click Inline Auto-Save + Direct Handle Drag) ---
       function openClearExecutionCardDrawer(nodeRef, opts = {}) {
         const node = state.forestNodes.find(n => n.id === nodeRef.id) || nodeRef;
         if (!node) return;
@@ -14074,10 +14327,7 @@ ${domainRule}
         const inspirationHist = (Array.isArray(node.analysis_history) ? node.analysis_history : []).filter(h => h && h.source === '灵感联结');
         let normSt = normalizeForestStatus(node.status);
         const allStepsDone = spec.steps.length > 0 && spec.steps.every(s => s.done);
-        const editMode = Boolean(opts.editMode);
         const moreMenuOpen = Boolean(opts.moreMenuOpen);
-        const draftTitle = (editMode && typeof opts.draftTitle === 'string') ? opts.draftTitle : node.short_title;
-        const draftRaw = (editMode && typeof opts.draftRaw === 'string') ? opts.draftRaw : (node.raw_problem || '');
 
         const clrStatusSelectHtml = `
           <div class="status-dropdown-wrap" id="clr-status-wrap">
@@ -14099,7 +14349,7 @@ ${domainRule}
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- Unified Top Bar matching Problem & Observation Drawers: Type + [归档 | 编辑 | ⋯ | ×] -->
+            <!-- Unified Top Bar (Zero Edit Button — Double-Click Inline Auto-Save): Type + [归档 | ⋯ | ×] -->
             <div style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                 <div style="display:flex;align-items:center;gap:7px;min-width:0;">
@@ -14107,15 +14357,9 @@ ${domainRule}
                   <span id="clr-autosave-hint" style="font-size:11px;color:var(--sage);opacity:0;transition:opacity 0.2s ease;white-space:nowrap;">已自动保存</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  ${editMode ? `
-                    <button type="button" class="btn btn-primary btn-xs" id="clr-edit-save" style="min-height:28px;padding:0 10px;">保存</button>
-                    <button type="button" class="btn btn-soft btn-xs" id="clr-edit-cancel" style="min-height:28px;padding:0 10px;">取消</button>
-                  ` : `
-                    <button type="button" class="btn btn-sage-soft btn-xs" id="clr-exit-archive" style="min-height:28px;padding:0 10px;white-space:nowrap;">归档</button>
-                    <button type="button" class="btn btn-soft btn-xs" id="clr-toggle-edit" style="min-height:28px;padding:0 10px;white-space:nowrap;">编辑</button>
-                    <button type="button" class="btn-ghost btn-xs" id="clr-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>
-                    <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
-                  `}
+                  <button type="button" class="btn btn-sage-soft btn-xs" id="clr-exit-archive" style="min-height:28px;padding:0 10px;white-space:nowrap;">归档</button>
+                  <button type="button" class="btn-ghost btn-xs" id="clr-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>
+                  <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
                 </div>
               </div>
               ${hasParent ? `
@@ -14126,27 +14370,19 @@ ${domainRule}
                   ${clrStatusSelectHtml}
                 </div>
                 <div style="min-width:0;">
-                  ${editMode ? `
-                    <input id="clr-edit-title" class="inline-edit-title" value="${esc(draftTitle)}" placeholder="输入问题标题" />
-                  ` : `
-                    <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;">${esc(node.short_title)}</h3>
-                  `}
+                  <h3 id="clr-title-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:16px;font-weight:600;line-height:1.45;">${esc(node.short_title)}</h3>
                 </div>
               ` : `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                   <div style="min-width:0;flex:1;">
-                    ${editMode ? `
-                      <input id="clr-edit-title" class="inline-edit-title" value="${esc(draftTitle)}" placeholder="输入问题标题" />
-                    ` : `
-                      <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.45;">${esc(node.short_title)}</h3>
-                    `}
+                    <h3 id="clr-title-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:16px;font-weight:600;line-height:1.45;">${esc(node.short_title)}</h3>
                   </div>
                   ${clrStatusSelectHtml}
                 </div>
               `}
             </div>
 
-            ${moreMenuOpen && !editMode ? `
+            ${moreMenuOpen ? `
               <div class="card-soft anim-up" id="clr-more-menu" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
                 <button type="button" class="btn btn-soft btn-xs" id="clr-exit-fuzzy">转回拆解</button>
                 <button type="button" class="btn btn-terra btn-xs" id="clr-quick-del">删除问题</button>
@@ -14155,70 +14391,57 @@ ${domainRule}
 
             <div id="clr-done-banner-slot"></div>
 
-            <!-- Problem Description: Expanded by Default, Auto-Height, Clean Label -->
-            ${editMode ? `
-              <div class="card-soft anim-up" style="padding:11px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:6px;">
-                <label class="field-label" for="clr-edit-raw" style="margin:0;">问题描述</label>
-                <textarea id="clr-edit-raw" class="textarea textarea-autogrow" rows="1" placeholder="输入问题描述">${esc(draftRaw)}</textarea>
-              </div>
-            ` : `
-              <details class="card-soft desc-details-box" id="clr-detail-desc-details" open style="padding:9px 12px;">
-                <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                  <span style="font-weight:500;color:var(--ink-muted);">问题描述</span>
-                  <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                </summary>
-                <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:7px;">
-                  <p style="margin:0;font-size:13.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无问题描述')}</p>
-                  ${node.refined_problem ? `<p style="margin:0;font-size:12.5px;line-height:1.55;color:var(--ink-secondary);padding-top:6px;border-top:1px solid var(--border-soft);white-space:pre-wrap;">${esc(node.refined_problem)}</p>` : ''}
+            <!-- Problem Description: Expanded by Default, Double-Click Inline Auto-Save -->
+            <details class="card-soft desc-details-box" id="clr-detail-desc-details" open style="padding:9px 12px;">
+              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
+                <span style="font-weight:500;color:var(--ink-muted);">问题描述</span>
+                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+              </summary>
+              <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:7px;">
+                <div>
+                  <p id="clr-raw-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13.5px;line-height:1.62;color:${node.raw_problem ? 'var(--ink)' : 'var(--ink-muted)'};white-space:pre-wrap;">${esc(node.raw_problem || '双击填写问题描述')}</p>
                 </div>
-              </details>
-            `}
+                ${node.refined_problem ? `
+                  <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
+                    <p id="clr-refined-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:12.5px;line-height:1.55;color:var(--ink-secondary);white-space:pre-wrap;">${esc(node.refined_problem)}</p>
+                  </div>
+                ` : ''}
+              </div>
+            </details>
 
-            <!-- Unified Core Drive Card: 问题源动力 -->
+            <!-- Unified Core Drive Card: 问题源动力 (Double-click inline auto-save + manage modal) -->
             <div class="card" style="padding:12px 14px;border-color:var(--sage-border);background:var(--sage-soft);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
                 <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 问题源动力</span>
-                <button type="button" class="btn-ghost btn-xs" id="clr-edit-desire" style="padding:2px 6px;min-height:24px;">编辑</button>
+                <button type="button" class="btn-ghost btn-xs" id="clr-edit-desire" style="padding:2px 6px;min-height:24px;color:var(--ink-muted);">管理</button>
               </div>
-              ${nodeDesires[0] ? `
-                <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.6;">${esc(nodeDesires[0].use_polished && nodeDesires[0].polished_text ? nodeDesires[0].polished_text : nodeDesires[0].raw_text)}</p>
-              ` : `
-                <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未填写渴望</p>
-              `}
+              <p id="clr-desire-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:${nodeDesires[0] ? '13.5px' : '12px'};color:${nodeDesires[0] ? 'var(--ink)' : 'var(--ink-muted)'};line-height:1.6;white-space:pre-wrap;">${nodeDesires[0] ? esc(nodeDesires[0].use_polished && nodeDesires[0].polished_text ? nodeDesires[0].polished_text : nodeDesires[0].raw_text) : '双击填写问题源动力'}</p>
             </div>
 
-            <!-- Core: Checkable Steps (Drag-to-Reorder in Edit Mode; Click to Edit Inline in Read Mode) -->
+            <!-- Core: Checkable Steps (Always-Ready Handle Drag + Double-Click Step Text Auto-Save) -->
             <div class="card-soft" style="padding:12px 13px;display:flex;flex-direction:column;gap:9px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-size:12px;font-weight:600;color:var(--ink);">执行步骤${editMode && spec.steps.length > 1 ? ' · 拖动调序' : ''}</span>
-                ${!editMode ? `
-                  <button type="button" class="btn-ghost btn-xs" id="clr-ai-steps" style="color:var(--sage);padding:2px 6px;min-height:22px;">
-                    ${ICONS.sparkle} <span>AI 起草步骤</span>
-                  </button>
-                ` : ''}
+                <span style="font-size:12px;font-weight:600;color:var(--ink);">执行步骤</span>
+                <button type="button" class="btn-ghost btn-xs" id="clr-ai-steps" style="color:var(--sage);padding:2px 6px;min-height:22px;">
+                  ${ICONS.sparkle} <span>AI 起草步骤</span>
+                </button>
               </div>
               <div style="display:flex;flex-direction:column;gap:6px;" id="clr-steps-list">
                 ${spec.steps.length === 0 ? `
                   <div style="font-size:12px;color:var(--ink-muted);">暂无步骤，下方添加或点右上角 AI 起草。</div>
-                ` : spec.steps.map((st, idx) => editMode ? `
-                  <div class="clear-step-row ${st.done ? 'is-done' : ''}${spec.steps.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(st.id)}">
-                    ${spec.steps.length > 1 ? DRAG_GRIP_ICON : ''}
-                    <span class="clear-step-text" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${st.done ? '✓ ' : ''}${esc(st.text)}</span>
-                  </div>
-                ` : `
-                  <div class="clear-step-row ${st.done ? 'is-done' : ''}" data-clr-step-row="${idx}">
+                ` : spec.steps.map((st, idx) => `
+                  <div class="clear-step-row ${st.done ? 'is-done' : ''}" data-clr-step-row="${idx}" data-reorder-id="${esc(st.id)}">
+                    ${spec.steps.length > 1 ? DRAG_HANDLE_HTML : ''}
                     <input type="checkbox" data-clr-step-chk="${idx}" ${st.done ? 'checked' : ''} style="margin-top:3px;accent-color:var(--sage);width:16px;height:16px;flex-shrink:0;" />
-                    <span class="clear-step-text editable" data-clr-step-edit="${idx}" title="点击修改" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${esc(st.text)}</span>
-                    <button type="button" class="btn-ghost btn-xs" data-clr-step-del="${idx}" style="padding:0 5px;min-height:20px;color:var(--ink-muted);" aria-label="删除步骤">×</button>
+                    <span class="clear-step-text inline-dbl-editable" data-clr-step-edit="${esc(st.id)}" title="双击编辑" style="flex:1;font-size:13.5px;line-height:1.5;color:var(--ink);">${esc(st.text)}</span>
+                    <button type="button" class="btn-ghost btn-xs" data-clr-step-del="${esc(st.id)}" style="padding:0 5px;min-height:20px;color:var(--ink-muted);" aria-label="删除步骤">×</button>
                   </div>
                 `).join('')}
               </div>
-              ${!editMode ? `
-                <div style="display:flex;gap:6px;">
-                  <input id="clr-new-step" class="input" style="font-size:13px;padding:7px 10px;flex:1;" type="text" placeholder="+ 添加一步" />
-                  <button type="button" class="btn btn-soft btn-xs" id="clr-add-step-btn">添加</button>
-                </div>
-              ` : ''}
+              <div style="display:flex;gap:6px;">
+                <input id="clr-new-step" class="input" style="font-size:13px;padding:7px 10px;flex:1;" type="text" placeholder="+ 添加一步" />
+                <button type="button" class="btn btn-soft btn-xs" id="clr-add-step-btn">添加</button>
+              </div>
             </div>
 
             <!-- Collapsed Secondary Execution Details (Clean single summary label, collapsed by default!) -->
@@ -14340,26 +14563,114 @@ ${domainRule}
         const clrCloseBtn = document.getElementById('m-close');
         if (clrCloseBtn) clrCloseBtn.onclick = closeCurrentModal;
         wireNodeHierarchyJumps(parentNode, rootNode, 'clr');
-        if (editMode) {
-          wireVerticalDragReorder(document.getElementById('clr-steps-list'));
-          if (!opts._preserveDraft) {
-            setTimeout(() => {
-              const tEl = document.getElementById('clr-edit-title');
-              if (tEl) { tEl.focus(); tEl.select(); }
-            }, 40);
-          }
+        const flashAutoSaved = () => flashDrawerAutoSaved('clr-autosave-hint');
+
+        // Double-click inline auto-save for Title, Problem Description, Refined Description, & Desire
+        const clrTitleEl = document.getElementById('clr-title-display');
+        if (clrTitleEl) {
+          wireDoubleTapEdit(clrTitleEl, () => {
+            activateInlineAutoSaveEditor(clrTitleEl, {
+              editorId: 'clr-edit-title',
+              maxLength: 60,
+              placeholder: '输入问题标题',
+              emptyError: '标题不能为空',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).short_title || '',
+              onSave: (val) => {
+                updateForestNodeOptimistic(node.id, { short_title: val, last_touched_at: new Date().toISOString() });
+                renderForestTab();
+                flashAutoSaved();
+              }
+            });
+          });
+        }
+        const clrRawEl = document.getElementById('clr-raw-display');
+        if (clrRawEl) {
+          wireDoubleTapEdit(clrRawEl, () => {
+            activateInlineAutoSaveEditor(clrRawEl, {
+              editorId: 'clr-edit-raw',
+              multiline: true,
+              allowEmpty: true,
+              placeholder: '输入问题描述',
+              emptyText: '双击填写问题描述',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).raw_problem || '',
+              renderDisplay: (el, val) => {
+                el.textContent = val || '双击填写问题描述';
+                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+              },
+              onSave: (val) => {
+                const cur = state.forestNodes.find(x => x.id === node.id) || node;
+                updateForestNodeOptimistic(node.id, { raw_problem: val || cur.short_title, last_touched_at: new Date().toISOString() });
+                renderForestTab();
+                flashAutoSaved();
+              }
+            });
+          });
+        }
+        const clrRefEl = document.getElementById('clr-refined-display');
+        if (clrRefEl) {
+          wireDoubleTapEdit(clrRefEl, () => {
+            activateInlineAutoSaveEditor(clrRefEl, {
+              editorId: 'clr-edit-refined',
+              multiline: true,
+              allowEmpty: true,
+              placeholder: '更清晰的边界描述',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).refined_problem || '',
+              onSave: (val) => {
+                updateForestNodeOptimistic(node.id, { refined_problem: val || null, last_touched_at: new Date().toISOString() });
+                renderForestTab();
+                flashAutoSaved();
+              }
+            });
+          });
+        }
+        const clrDesireEl = document.getElementById('clr-desire-display');
+        if (clrDesireEl) {
+          wireDoubleTapEdit(clrDesireEl, () => {
+            activateInlineAutoSaveEditor(clrDesireEl, {
+              editorId: 'clr-edit-desire-inline',
+              multiline: true,
+              allowEmpty: false,
+              placeholder: '解决这个问题对你真正意味着什么',
+              emptyError: '源动力不能为空',
+              getValue: () => {
+                const cur = state.forestNodes.find(x => x.id === node.id) || node;
+                const ds = getDesireAnchorsForRoot(cur);
+                const d = ds[0];
+                return d ? (d.use_polished && d.polished_text ? d.polished_text : d.raw_text) : '';
+              },
+              renderDisplay: (el, val) => {
+                el.textContent = val || '双击填写问题源动力';
+                el.style.fontSize = val ? '13.5px' : '12px';
+                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+              },
+              onSave: (val) => {
+                saveInlineDesireForNode(state.forestNodes.find(x => x.id === node.id) || node, val);
+                flashAutoSaved();
+              }
+            });
+          });
         }
 
-        const captureClrEditOpts = (extra = {}) => {
-          if (!editMode) return { ...extra };
-          return {
-            ...extra,
-            editMode: true,
-            _preserveDraft: true,
-            draftTitle: document.getElementById('clr-edit-title')?.value ?? draftTitle,
-            draftRaw: document.getElementById('clr-edit-raw')?.value ?? draftRaw
-          };
-        };
+        // Direct drag-handle reorder with immediate auto-save for Execution Steps
+        const clrStepsListEl = document.getElementById('clr-steps-list');
+        if (clrStepsListEl && spec.steps.length > 1) {
+          wireVerticalDragReorder(clrStepsListEl, {
+            handleSelector: '[data-drag-handle]',
+            onOrderChange: (orderedIds) => {
+              const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+              const curSpec = normalizeClearSpec(curNode.clear_spec);
+              const byId = new Map(curSpec.steps.map(s => [s.id, s]));
+              const nextSteps = orderedIds.map(id => byId.get(id)).filter(Boolean);
+              curSpec.steps.forEach(s => { if (!orderedIds.includes(s.id)) nextSteps.push(s); });
+              updateForestNodeOptimistic(node.id, {
+                clear_spec: { ...curSpec, steps: nextSteps },
+                last_touched_at: new Date().toISOString()
+              });
+              renderForestTab();
+              flashAutoSaved();
+            }
+          });
+        }
 
         const renderDoneBannerSlot = (curSt, forceCompleted = false) => {
           const slot = document.getElementById('clr-done-banner-slot');
@@ -14408,7 +14719,6 @@ ${domainRule}
           normSt = nextSt;
           updateForestNodeOptimistic(node.id, { status: nextSt, last_touched_at: new Date().toISOString() });
           if (nextSt === 'done') trackActivity('forest', 'clear_done', node.id, { parent_id: node.parent_id });
-          // Update status pill, menu & completion banner IN PLACE so unsaved edits & drag order are NEVER lost!
           const dotEl = document.getElementById('clr-status-dot');
           if (dotEl) dotEl.className = `status-dot ${nextSt}`;
           const lblEl = document.getElementById('clr-status-label');
@@ -14428,7 +14738,7 @@ ${domainRule}
 
         renderDoneBannerSlot(normSt, Boolean(opts.justCompleted));
 
-        // Custom Status Dropdown Switcher (exact same pill & menu interaction as Fuzzy Problem Drawer!)
+        // Custom Status Dropdown Switcher (in-place update)
         const clrStatusTrigger = document.getElementById('clr-status-trigger');
         const clrStatusMenu = document.getElementById('clr-status-menu');
         const clrStatusWrap = document.getElementById('clr-status-wrap');
@@ -14459,49 +14769,9 @@ ${domainRule}
           });
         }
 
-        const clrToggleEditBtn = document.getElementById('clr-toggle-edit');
-        if (clrToggleEditBtn) {
-          clrToggleEditBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: true, moreMenuOpen: false, _preserveDraft: false, draftTitle: undefined, draftRaw: undefined });
-        }
         const clrToggleMoreBtn = document.getElementById('clr-toggle-more');
         if (clrToggleMoreBtn) {
-          clrToggleMoreBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: false, moreMenuOpen: !moreMenuOpen });
-        }
-        const clrEditCancelBtn = document.getElementById('clr-edit-cancel');
-        if (clrEditCancelBtn) {
-          clrEditCancelBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, editMode: false, moreMenuOpen: false, _preserveDraft: false, draftTitle: undefined, draftRaw: undefined });
-        }
-        const clrEditSaveBtn = document.getElementById('clr-edit-save');
-        if (clrEditSaveBtn) {
-          clrEditSaveBtn.onclick = () => {
-            const nextTitle = (document.getElementById('clr-edit-title')?.value || '').trim();
-            const nextRaw = (document.getElementById('clr-edit-raw')?.value || '').trim();
-            if (!nextTitle) { showToast('标题不能为空'); return; }
-            const curNode = state.forestNodes.find(x => x.id === node.id) || node;
-            const curSpec = normalizeClearSpec(curNode.clear_spec);
-            const patch = {
-              short_title: nextTitle.slice(0, 60),
-              raw_problem: nextRaw || nextTitle,
-              last_touched_at: new Date().toISOString()
-            };
-            const reorderedStepIds = Array.from(document.querySelectorAll('#clr-steps-list [data-reorder-id]'))
-              .map(el => el.getAttribute('data-reorder-id'))
-              .filter(Boolean);
-            if (reorderedStepIds.length > 1) {
-              const stepById = new Map(curSpec.steps.map(s => [s.id, s]));
-              const reorderedSteps = reorderedStepIds.map(id => stepById.get(id)).filter(Boolean);
-              curSpec.steps.forEach(s => { if (!reorderedStepIds.includes(s.id)) reorderedSteps.push(s); });
-              const changed = reorderedSteps.length === curSpec.steps.length
-                && reorderedSteps.some((s, idx) => s.id !== curSpec.steps[idx]?.id);
-              if (changed) {
-                patch.clear_spec = { ...curSpec, steps: reorderedSteps };
-              }
-            }
-            const updated = updateForestNodeOptimistic(node.id, patch);
-            renderForestTab();
-            openClearExecutionCardDrawer(updated || node, { ...opts, editMode: false, moreMenuOpen: false, _preserveDraft: false, draftTitle: undefined, draftRaw: undefined });
-            showToast('已保存');
-          };
+          clrToggleMoreBtn.onclick = () => openClearExecutionCardDrawer(node, { ...opts, moreMenuOpen: !moreMenuOpen });
         }
         document.querySelectorAll('[data-clr-open-card]').forEach(btn => {
           btn.onclick = () => {
@@ -14516,31 +14786,23 @@ ${domainRule}
           };
         });
 
-        const flashAutoSaved = () => {
-          const hint = document.getElementById('clr-autosave-hint');
-          if (!hint) return;
-          hint.style.opacity = '1';
-          clearTimeout(hint._t);
-          hint._t = setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 1400);
-        };
-
         // Push return callback so closing Desire Editor returns straight back to this Clear Card!
         document.getElementById('clr-edit-desire').onclick = () => {
-          const savedEditOpts = captureClrEditOpts();
           pushModalReturn(() => {
             const cur = state.forestNodes.find(x => x.id === node.id);
-            if (cur) openClearExecutionCardDrawer(cur, savedEditOpts);
+            if (cur) openClearExecutionCardDrawer(cur);
           });
-          openDesireEditorModal(node);
+          openDesireEditorModal(state.forestNodes.find(x => x.id === node.id) || node);
         };
 
         // Step checkbox toggle -> auto-transitions todo -> doing!
         document.querySelectorAll('[data-clr-step-chk]').forEach(cb => {
           cb.onchange = () => {
-            const idx = Number(cb.getAttribute('data-clr-step-chk'));
+            const rowEl = cb.closest('[data-reorder-id]');
+            const stepId = rowEl?.getAttribute('data-reorder-id');
             const curNode = state.forestNodes.find(x => x.id === node.id) || node;
             const curSpec = normalizeClearSpec(curNode.clear_spec);
-            const nextSteps = curSpec.steps.map((s, i) => i === idx ? { ...s, done: cb.checked } : s);
+            const nextSteps = curSpec.steps.map(s => s.id === stepId ? { ...s, done: cb.checked } : s);
             const curSt = normalizeForestStatus(curNode.status);
             const nextSt = (cb.checked && curSt === 'todo') ? 'doing' : curSt;
             const updated = updateForestNodeOptimistic(node.id, {
@@ -14549,56 +14811,43 @@ ${domainRule}
               last_touched_at: new Date().toISOString()
             });
             renderForestTab();
-            openClearExecutionCardDrawer(updated || node, captureClrEditOpts());
+            openClearExecutionCardDrawer(updated || node);
           };
         });
 
-        // Inline click-to-edit step text (Enter / blur auto-saves; Esc cancels)
+        // Double-click step text to edit inline & auto-save!
         document.querySelectorAll('[data-clr-step-edit]').forEach(span => {
-          span.onclick = () => {
-            const idx = Number(span.getAttribute('data-clr-step-edit'));
-            const curNode = state.forestNodes.find(x => x.id === node.id) || node;
-            const curSpec = normalizeClearSpec(curNode.clear_spec);
-            const curText = curSpec.steps[idx]?.text || '';
-            const inp = document.createElement('input');
-            inp.type = 'text';
-            inp.className = 'clear-step-edit-input';
-            inp.value = curText;
-            span.replaceWith(inp);
-            inp.focus();
-            inp.select();
-            let finished = false;
-            const commit = (save) => {
-              if (finished) return;
-              finished = true;
-              const nextVal = inp.value.trim();
-              if (save && nextVal && nextVal !== curText) {
-                const nextSteps = curSpec.steps.map((s, i) => i === idx ? { ...s, text: nextVal } : s);
-                const updated = updateForestNodeOptimistic(node.id, {
+          const stepId = span.getAttribute('data-clr-step-edit');
+          wireDoubleTapEdit(span, () => {
+            activateInlineAutoSaveEditor(span, {
+              inputClass: 'clear-step-edit-input',
+              placeholder: '输入步骤内容',
+              emptyError: '步骤不能为空',
+              getValue: () => {
+                const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+                return normalizeClearSpec(curNode.clear_spec).steps.find(s => s.id === stepId)?.text || '';
+              },
+              onSave: (val) => {
+                const curNode = state.forestNodes.find(x => x.id === node.id) || node;
+                const curSpec = normalizeClearSpec(curNode.clear_spec);
+                const nextSteps = curSpec.steps.map(s => s.id === stepId ? { ...s, text: val } : s);
+                updateForestNodeOptimistic(node.id, {
                   clear_spec: { ...curSpec, steps: nextSteps, ai_drafted: false },
                   last_touched_at: new Date().toISOString()
                 });
                 renderForestTab();
-                openClearExecutionCardDrawer(updated || curNode);
                 flashAutoSaved();
-              } else {
-                openClearExecutionCardDrawer(curNode);
               }
-            };
-            inp.onblur = () => commit(true);
-            inp.onkeydown = (e) => {
-              if (e.key === 'Enter') { e.preventDefault(); commit(true); }
-              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commit(false); }
-            };
-          };
+            });
+          });
         });
 
         document.querySelectorAll('[data-clr-step-del]').forEach(btn => {
           btn.onclick = () => {
-            const idx = Number(btn.getAttribute('data-clr-step-del'));
+            const stepId = btn.getAttribute('data-clr-step-del');
             const curNode = state.forestNodes.find(x => x.id === node.id) || node;
             const curSpec = normalizeClearSpec(curNode.clear_spec);
-            const nextSteps = curSpec.steps.filter((_, i) => i !== idx);
+            const nextSteps = curSpec.steps.filter(s => s.id !== stepId);
             const updated = updateForestNodeOptimistic(node.id, { clear_spec: { ...curSpec, steps: nextSteps } });
             renderForestTab();
             openClearExecutionCardDrawer(updated || node);
@@ -14888,13 +15137,10 @@ ${domainRule}
         const rootDesires = isRootProblem ? getDesireAnchorsForRoot(node) : [];
         const linkedCards = getLinkedCardsForForestNode(node);
         let normSt = normalizeForestStatus(node.status);
-        const editMetaMode = Boolean(drawerState.editMetaMode);
         const moreMenuOpen = Boolean(drawerState.moreMenuOpen);
         const showAllHistory = Boolean(drawerState.showAllHistory);
         const revHistory = history.slice().reverse();
         const visibleHistory = showAllHistory ? revHistory : revHistory.slice(0, 2);
-        const detailPreviewText = String(node.refined_problem || node.raw_problem || '').trim();
-        const hasDetailPreview = Boolean(detailPreviewText && detailPreviewText !== node.short_title);
 
         const statusSelectHtml = `
           <div class="status-dropdown-wrap" id="nd-status-wrap">
@@ -14916,22 +15162,19 @@ ${domainRule}
 
         openModal(`
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- Top Action Bar: 「类型：子问题/根问题」 + 「归档」 to the LEFT of 「编辑」 button -->
+            <!-- Unified Top Bar (Zero Edit Button — Double-Click Inline Auto-Save): Type + [归档 | ⋯ | ×] -->
             <div style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <span style="font-size:11.5px;color:var(--ink-muted);white-space:nowrap;">
-                  ${isRootProblem ? '类型：根问题' : '类型：子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
-                </span>
+                <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                  <span style="font-size:11.5px;color:var(--ink-muted);white-space:nowrap;">
+                    ${isRootProblem ? '类型：根问题' : '类型：子问题'}${node.parallel_group ? ` · 并列：${esc(formatParallelGroupLabel(node.parallel_group))}` : ''}
+                  </span>
+                  <span id="nd-autosave-hint" style="font-size:11px;color:var(--sage);opacity:0;transition:opacity 0.2s ease;white-space:nowrap;">已自动保存</span>
+                </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  ${editMetaMode ? `
-                    <button type="button" class="btn btn-primary btn-xs" id="nd-meta-save" style="min-height:28px;padding:0 10px;">保存</button>
-                    <button type="button" class="btn btn-soft btn-xs" id="nd-meta-cancel" style="min-height:28px;padding:0 10px;">取消</button>
-                  ` : `
-                    ${!node.is_meta ? `<button type="button" class="btn btn-sage-soft btn-xs" id="nd-convert-clear" style="min-height:28px;padding:0 10px;white-space:nowrap;">归档</button>` : ''}
-                    <button type="button" class="btn btn-soft btn-xs" id="nd-toggle-edit-meta" style="min-height:28px;padding:0 10px;white-space:nowrap;">编辑</button>
-                    ${!node.is_meta ? `<button type="button" class="btn-ghost btn-xs" id="nd-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>` : ''}
-                    <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
-                  `}
+                  ${!node.is_meta ? `<button type="button" class="btn btn-sage-soft btn-xs" id="nd-convert-clear" style="min-height:28px;padding:0 10px;white-space:nowrap;">归档</button>` : ''}
+                  ${!node.is_meta ? `<button type="button" class="btn-ghost btn-xs" id="nd-toggle-more" style="padding:4px 6px;min-height:28px;color:var(--ink-muted);" aria-label="更多操作">⋯</button>` : ''}
+                  <button type="button" class="btn-ghost" id="m-close">${ICONS.close}</button>
                 </div>
               </div>
               ${!isRootProblem ? `
@@ -14942,30 +15185,49 @@ ${domainRule}
                   ${statusSelectHtml}
                 </div>
                 <div style="min-width:0;">
-                  ${editMetaMode ? `
-                    <input id="nd-meta-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
-                  ` : `
-                    <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
-                  `}
+                  <h3 id="nd-title-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
                 </div>
               ` : `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                   <div style="min-width:0;flex:1;">
-                    ${editMetaMode ? `
-                      <input id="nd-meta-title" class="inline-edit-title" value="${esc(node.short_title)}" placeholder="输入问题标题" />
-                    ` : `
-                      <h3 style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
-                    `}
+                    <h3 id="nd-title-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:16px;font-weight:600;line-height:1.4;">${esc(node.short_title)}</h3>
                   </div>
                   ${statusSelectHtml}
                 </div>
               `}
             </div>
 
-            ${moreMenuOpen && !editMetaMode && !node.is_meta ? `
-              <div class="card-soft anim-up" style="padding:8px 10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
-                <button type="button" class="btn btn-soft btn-xs" id="nd-archive-node">移出列表</button>
-                <button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除问题</button>
+            ${moreMenuOpen && !node.is_meta ? `
+              <div class="card-soft anim-up" id="nd-more-menu" style="padding:10px 11px;display:flex;flex-direction:column;gap:9px;">
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                  <button type="button" class="btn btn-soft btn-xs" id="nd-archive-node">移出列表</button>
+                  <button type="button" class="btn btn-terra btn-xs" id="nd-quick-del">删除问题</button>
+                </div>
+                <details style="padding-top:7px;border-top:1px solid var(--border-soft);">
+                  <summary class="settings-collapse-summary" style="font-size:11.5px;color:var(--ink-muted);">
+                    <span>调整父问题 · 分组</span>
+                    <span>${ICONS.chevronRight}</span>
+                  </summary>
+                  <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+                    <div>
+                      <label class="field-label" for="nd-meta-parent">父问题</label>
+                      <select id="nd-meta-parent" class="select" style="font-size:12.5px;">
+                        <option value="">无（作为根问题）</option>
+                        ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>父问题：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                      <div>
+                        <label class="field-label" for="nd-meta-tree">所属分组</label>
+                        <input id="nd-meta-tree" class="input" style="font-size:12.5px;" value="${esc(node.tree_label)}" placeholder="所属树标签" />
+                      </div>
+                      <div>
+                        <label class="field-label" for="nd-meta-parallel">并列组名</label>
+                        <input id="nd-meta-parallel" class="input" style="font-size:12.5px;" value="${esc(node.parallel_group || '')}" placeholder="选填" />
+                      </div>
+                    </div>
+                  </div>
+                </details>
               </div>
             ` : ''}
 
@@ -14995,82 +15257,36 @@ ${domainRule}
               </div>
             ` : ''}
 
-            <!-- Problem Description: In-Place Editable when editMetaMode is ON, EXPANDED by Default when OFF -->
-            ${editMetaMode ? `
-              <div class="card-soft anim-up" style="padding:11px 12px;border:1px solid var(--sage-border);display:flex;flex-direction:column;gap:9px;">
+            <!-- Problem Description: Expanded by Default, Double-Click Inline Auto-Save -->
+            <details class="card-soft desc-details-box" id="nd-detail-desc-details" open style="padding:9px 12px;">
+              <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
+                <span style="font-weight:500;color:var(--ink-muted);">问题描述</span>
+                <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
+              </summary>
+              <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
                 <div>
-                  <label class="field-label" for="nd-meta-raw" style="margin:0 0 4px;">问题描述</label>
-                  <textarea id="nd-meta-raw" class="textarea textarea-autogrow" rows="1" placeholder="输入问题描述">${esc(node.raw_problem || '')}</textarea>
+                  <p id="nd-raw-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13.5px;line-height:1.62;color:${node.raw_problem ? 'var(--ink)' : 'var(--ink-muted)'};white-space:pre-wrap;">${esc(node.raw_problem || '双击填写问题描述')}</p>
                 </div>
                 ${node.refined_problem ? `
-                  <div>
-                    <label class="field-label" for="nd-meta-refined" style="margin:0 0 4px;">具象化表述（选填）</label>
-                    <textarea id="nd-meta-refined" class="textarea textarea-autogrow" rows="1" placeholder="更清晰的边界描述">${esc(node.refined_problem)}</textarea>
+                  <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
+                      <span style="font-size:11px;color:var(--sage);font-weight:500;">✦ 具象化表述</span>
+                      <button type="button" class="btn-ghost btn-xs" id="nd-clear-refined" style="padding:1px 6px;min-height:22px;">退回原述</button>
+                    </div>
+                    <p id="nd-refined-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13px;line-height:1.6;color:var(--ink-secondary);white-space:pre-wrap;">${esc(node.refined_problem)}</p>
                   </div>
                 ` : ''}
-                <details style="padding-top:4px;border-top:1px solid var(--border-soft);">
-                  <summary class="settings-collapse-summary" style="font-size:11.5px;color:var(--ink-muted);">
-                    <span>更多属性：父问题 · 分组</span>
-                    <span>${ICONS.chevronRight}</span>
-                  </summary>
-                  <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
-                    ${!node.is_meta ? `
-                      <div>
-                        <label class="field-label" for="nd-meta-parent">父问题</label>
-                        <select id="nd-meta-parent" class="select" style="font-size:13px;">
-                          <option value="">无（作为根问题）</option>
-                          ${otherNodes.map(n => `<option value="${esc(n.id)}" ${n.id === node.parent_id ? 'selected' : ''}>父问题：${esc(n.short_title.slice(0, 18))}</option>`).join('')}
-                        </select>
-                      </div>
-                    ` : ''}
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                      <div>
-                        <label class="field-label" for="nd-meta-tree">所属分组</label>
-                        <input id="nd-meta-tree" class="input" style="font-size:13px;" value="${esc(node.tree_label)}" placeholder="所属树标签" ${node.is_meta ? 'disabled' : ''} />
-                      </div>
-                      <div>
-                        <label class="field-label" for="nd-meta-parallel">并列组名</label>
-                        <input id="nd-meta-parallel" class="input" style="font-size:13px;" value="${esc(node.parallel_group || '')}" placeholder="选填" />
-                      </div>
-                    </div>
-                  </div>
-                </details>
               </div>
-            ` : `
-              <details class="card-soft desc-details-box" id="nd-detail-desc-details" open style="padding:9px 12px;">
-                <summary class="settings-collapse-summary" style="font-size:12px;color:var(--ink-secondary);">
-                  <span style="font-weight:500;color:var(--ink-muted);">问题描述</span>
-                  <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                </summary>
-                <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
-                  <div>
-                    <p style="margin:0;font-size:13.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;">${esc(node.raw_problem || '暂无问题描述')}</p>
-                  </div>
-                  ${node.refined_problem ? `
-                    <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
-                        <span style="font-size:11px;color:var(--sage);font-weight:500;">✦ 具象化表述</span>
-                        <button type="button" class="btn-ghost btn-xs" id="nd-clear-refined" style="padding:1px 6px;min-height:22px;">退回原述</button>
-                      </div>
-                      <p style="margin:0;font-size:13px;line-height:1.6;color:var(--ink-secondary);white-space:pre-wrap;">${esc(node.refined_problem)}</p>
-                    </div>
-                  ` : ''}
-                </div>
-              </details>
-            `}
+            </details>
 
             ${isRootProblem ? `
-              <!-- Root Problem: Core Drive / Desire Anchor -->
+              <!-- Root Problem: Core Drive / Desire Anchor (Double-Click Inline Auto-Save + Manage) -->
               <div class="card" style="padding:12px 14px;border-color:var(--sage-border);background:var(--sage-soft);">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
                   <span style="font-size:12px;font-weight:600;color:var(--sage);">✦ 问题源动力</span>
-                  <button type="button" class="btn-ghost btn-xs" id="nd-root-add-desire" style="padding:2px 6px;min-height:24px;">编辑</button>
+                  <button type="button" class="btn-ghost btn-xs" id="nd-root-add-desire" style="padding:2px 6px;min-height:24px;color:var(--ink-muted);">管理</button>
                 </div>
-                ${rootDesires.length > 0 ? `
-                  <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.6;">${esc(rootDesires[0].use_polished && rootDesires[0].polished_text ? rootDesires[0].polished_text : rootDesires[0].raw_text)}</p>
-                ` : `
-                  <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未填写渴望</p>
-                `}
+                <p id="nd-desire-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:${rootDesires.length > 0 ? '13.5px' : '12px'};color:${rootDesires.length > 0 ? 'var(--ink)' : 'var(--ink-muted)'};line-height:1.6;white-space:pre-wrap;">${rootDesires.length > 0 ? esc(rootDesires[0].use_polished && rootDesires[0].polished_text ? rootDesires[0].polished_text : rootDesires[0].raw_text) : '双击填写问题源动力'}</p>
               </div>
             ` : ''}
 
@@ -15090,21 +15306,14 @@ ${domainRule}
                   </div>
                 </div>
 
-                <!-- 2. Next Step -->
+                <!-- 2. Next Step (Double-Click Inline Auto-Save) -->
                 <div style="padding-top:10px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                     <span style="font-size:12px;font-weight:600;color:var(--sage);">下一步抓手</span>
-                    <div style="display:flex;align-items:center;gap:6px;">
-                      <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" style="min-height:26px;padding:0 9px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
-                      <button type="button" class="btn btn-soft btn-xs" id="nd-edit-step" style="min-height:26px;padding:0 9px;">编辑</button>
-                    </div>
+                    <button type="button" class="btn btn-soft btn-xs" id="nd-ai-step" style="min-height:26px;padding:0 9px;color:var(--sage);" ${drawerState.loadingStep ? 'disabled' : ''}>${ICONS.bulb} <span>${drawerState.loadingStep ? '构思中...' : 'AI 建议'}</span></button>
                   </div>
-                  ${node.next_micro_step ? `
-                    <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.55;">${esc(node.next_micro_step)}</p>
-                    <button type="button" class="btn btn-primary btn-xs btn-block" id="nd-done-step">✓ 完成这一步，记入推进史</button>
-                  ` : `
-                    <p style="margin:0;font-size:12px;color:var(--ink-muted);">暂未设定下一步</p>
-                  `}
+                  <p id="nd-next-step-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:${node.next_micro_step ? '13.5px' : '12px'};color:${node.next_micro_step ? 'var(--ink)' : 'var(--ink-muted)'};line-height:1.55;white-space:pre-wrap;">${esc(node.next_micro_step || '双击填写下一步抓手')}</p>
+                  <button type="button" class="btn btn-primary btn-xs btn-block ${node.next_micro_step ? '' : 'hidden'}" id="nd-done-step">✓ 完成这一步，记入推进史</button>
                 </div>
               </div>
             </details>
@@ -15123,26 +15332,18 @@ ${domainRule}
 
             ${childObservations.length ? `
               <div id="nd-sub-obs-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;font-weight:500;color:#9A6421;margin-bottom:7px;">观察认识 (${childObservations.length})${editMetaMode && childObservations.length > 1 ? ' · 拖动调序' : ''}</div>
+                <div style="font-size:12px;font-weight:500;color:#9A6421;margin-bottom:7px;">观察认识 (${childObservations.length})</div>
                 <div id="nd-sub-obs-list" style="display:flex;flex-direction:column;gap:6px;">
-                  ${childObservations.map(ob => editMetaMode ? `
-                    <div class="node-sub-row is-obs${childObservations.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(ob.id)}">
+                  ${childObservations.map(ob => `
+                    <div class="node-sub-row is-obs" data-open-child="${esc(ob.id)}" data-reorder-id="${esc(ob.id)}" role="button" tabindex="0">
                       <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                        ${childObservations.length > 1 ? DRAG_GRIP_ICON : ''}
-                        <span style="color:#9A6421;flex-shrink:0;">◎</span>
-                        <span style="min-width:0;word-break:break-word;${ob.is_refuted ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(ob.short_title)}</span>
-                        ${ob.is_refuted ? `<span style="font-size:10px;color:var(--ink-muted);flex-shrink:0;">已推翻</span>` : ''}
-                      </span>
-                    </div>
-                  ` : `
-                    <button type="button" class="node-sub-row is-obs" data-open-child="${esc(ob.id)}">
-                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        ${childObservations.length > 1 ? DRAG_HANDLE_HTML : ''}
                         <span style="color:#9A6421;flex-shrink:0;">◎</span>
                         <span style="min-width:0;word-break:break-word;${ob.is_refuted ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(ob.short_title)}</span>
                         ${ob.is_refuted ? `<span style="font-size:10px;color:var(--ink-muted);flex-shrink:0;">已推翻</span>` : ''}
                       </span>
                       <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                    </button>
+                    </div>
                   `).join('')}
                 </div>
               </div>
@@ -15150,26 +15351,18 @@ ${domainRule}
 
             ${childProblems.length ? `
               <div id="nd-sub-problems-sec" style="padding-top:8px;border-top:1px solid var(--border-soft);">
-                <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:7px;">子问题 (${childProblems.length})${editMetaMode && childProblems.length > 1 ? ' · 拖动调序' : ''}</div>
+                <div style="font-size:12px;font-weight:500;color:var(--ink-muted);margin-bottom:7px;">子问题 (${childProblems.length})</div>
                 <div id="nd-sub-problems-list" style="display:flex;flex-direction:column;gap:6px;">
-                  ${childProblems.map(ch => editMetaMode ? `
-                    <div class="node-sub-row${childProblems.length > 1 ? ' is-reorderable' : ''}" data-reorder-id="${esc(ch.id)}">
+                  ${childProblems.map(ch => `
+                    <div class="node-sub-row" data-open-child="${esc(ch.id)}" data-reorder-id="${esc(ch.id)}" role="button" tabindex="0">
                       <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                        ${childProblems.length > 1 ? DRAG_GRIP_ICON : ''}
-                        <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
-                        <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
-                        ${ch.problem_mode === 'clear' ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--sage-soft);color:var(--sage);flex-shrink:0;">执行卡</span>` : ''}
-                      </span>
-                    </div>
-                  ` : `
-                    <button type="button" class="node-sub-row" data-open-child="${esc(ch.id)}">
-                      <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        ${childProblems.length > 1 ? DRAG_HANDLE_HTML : ''}
                         <span class="status-dot ${FOREST_STATUS_META[ch.status]?.dotClass || 'todo'}" style="flex-shrink:0;"></span>
                         <span style="min-width:0;word-break:break-word;">${esc(ch.short_title)}</span>
                         ${ch.problem_mode === 'clear' ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--sage-soft);color:var(--sage);flex-shrink:0;">执行卡</span>` : ''}
                       </span>
                       <span style="color:var(--ink-muted);display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
-                    </button>
+                    </div>
                   `).join('')}
                 </div>
               </div>
@@ -15218,13 +15411,180 @@ ${domainRule}
         const ndCloseBtn = document.getElementById('m-close');
         if (ndCloseBtn) ndCloseBtn.onclick = closeCurrentModal;
         wireNodeHierarchyJumps(parentNode, rootNode, 'nd');
-        if (editMetaMode) {
-          wireVerticalDragReorder(document.getElementById('nd-sub-obs-list'));
-          wireVerticalDragReorder(document.getElementById('nd-sub-problems-list'));
-          setTimeout(() => {
-            const tEl = document.getElementById('nd-meta-title');
-            if (tEl) { tEl.focus(); tEl.select(); }
-          }, 40);
+
+        // Double-click inline auto-save for Title, Problem Description, Refined Description, Desire, & Next Step
+        const ndTitleEl = document.getElementById('nd-title-display');
+        if (ndTitleEl) {
+          wireDoubleTapEdit(ndTitleEl, () => {
+            activateInlineAutoSaveEditor(ndTitleEl, {
+              editorId: 'nd-meta-title',
+              maxLength: 60,
+              placeholder: '输入问题标题',
+              emptyError: '标题不能为空',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).short_title || '',
+              onSave: (val) => {
+                updateForestNodeOptimistic(node.id, { short_title: val, last_touched_at: new Date().toISOString() });
+                scheduleIgnitionPreheat();
+                renderForestTab();
+                flashDrawerAutoSaved('nd-autosave-hint');
+              }
+            });
+          });
+        }
+        const ndRawEl = document.getElementById('nd-raw-display');
+        if (ndRawEl) {
+          wireDoubleTapEdit(ndRawEl, () => {
+            activateInlineAutoSaveEditor(ndRawEl, {
+              editorId: 'nd-meta-raw',
+              multiline: true,
+              allowEmpty: true,
+              placeholder: '输入问题描述',
+              emptyText: '双击填写问题描述',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).raw_problem || '',
+              renderDisplay: (el, val) => {
+                el.textContent = val || '双击填写问题描述';
+                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+              },
+              onSave: (val) => {
+                const cur = state.forestNodes.find(x => x.id === node.id) || node;
+                updateForestNodeOptimistic(node.id, { raw_problem: val || cur.short_title, last_touched_at: new Date().toISOString() });
+                scheduleIgnitionPreheat();
+                renderForestTab();
+                flashDrawerAutoSaved('nd-autosave-hint');
+              }
+            });
+          });
+        }
+        const ndRefEl = document.getElementById('nd-refined-display');
+        if (ndRefEl) {
+          wireDoubleTapEdit(ndRefEl, () => {
+            activateInlineAutoSaveEditor(ndRefEl, {
+              editorId: 'nd-meta-refined',
+              multiline: true,
+              allowEmpty: true,
+              placeholder: '更清晰的边界描述',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).refined_problem || '',
+              onSave: (val) => {
+                updateForestNodeOptimistic(node.id, { refined_problem: val || null, last_touched_at: new Date().toISOString() });
+                renderForestTab();
+                flashDrawerAutoSaved('nd-autosave-hint');
+              }
+            });
+          });
+        }
+        const ndDesireEl = document.getElementById('nd-desire-display');
+        if (ndDesireEl) {
+          wireDoubleTapEdit(ndDesireEl, () => {
+            activateInlineAutoSaveEditor(ndDesireEl, {
+              editorId: 'nd-desire-inline',
+              multiline: true,
+              allowEmpty: false,
+              placeholder: '解决这个问题对你真正意味着什么',
+              emptyError: '源动力不能为空',
+              getValue: () => {
+                const cur = state.forestNodes.find(x => x.id === node.id) || node;
+                const ds = getDesireAnchorsForRoot(cur);
+                const d = ds[0];
+                return d ? (d.use_polished && d.polished_text ? d.polished_text : d.raw_text) : '';
+              },
+              renderDisplay: (el, val) => {
+                el.textContent = val || '双击填写问题源动力';
+                el.style.fontSize = val ? '13.5px' : '12px';
+                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+              },
+              onSave: (val) => {
+                saveInlineDesireForNode(state.forestNodes.find(x => x.id === node.id) || node, val);
+                flashDrawerAutoSaved('nd-autosave-hint');
+              }
+            });
+          });
+        }
+        const ndNextStepEl = document.getElementById('nd-next-step-display');
+        if (ndNextStepEl) {
+          wireDoubleTapEdit(ndNextStepEl, () => {
+            activateInlineAutoSaveEditor(ndNextStepEl, {
+              editorId: 'nd-next-step-inline',
+              multiline: true,
+              allowEmpty: true,
+              placeholder: '10–15 分钟能动手的动作（留空可清除）',
+              emptyText: '双击填写下一步抓手',
+              getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).next_micro_step || '',
+              renderDisplay: (el, val) => {
+                el.textContent = val || '双击填写下一步抓手';
+                el.style.fontSize = val ? '13.5px' : '12px';
+                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+                const doneBtn = document.getElementById('nd-done-step');
+                if (doneBtn) doneBtn.classList.toggle('hidden', !val);
+              },
+              onSave: (val) => {
+                updateForestNodeOptimistic(node.id, { next_micro_step: val || null, last_touched_at: new Date().toISOString() });
+                scheduleIgnitionPreheat();
+                renderForestTab();
+                flashDrawerAutoSaved('nd-autosave-hint');
+              }
+            });
+          });
+        }
+
+        // Direct drag-handle reorder with immediate auto-save for Observations & Sub-Problems
+        const ndObsListEl = document.getElementById('nd-sub-obs-list');
+        const ndProbListEl = document.getElementById('nd-sub-problems-list');
+        const syncDrawerChildrenOrder = () => {
+          const obsIds = Array.from(document.querySelectorAll('#nd-sub-obs-list [data-reorder-id]'))
+            .map(el => el.getAttribute('data-reorder-id')).filter(Boolean);
+          const probIds = Array.from(document.querySelectorAll('#nd-sub-problems-list [data-reorder-id]'))
+            .map(el => el.getAttribute('data-reorder-id')).filter(Boolean);
+          if (saveChildrenOrderForNode(node.id, [...obsIds, ...probIds])) {
+            const targetRoot = getRootProblemForNode(node.id) || node;
+            autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
+            renderForestTab();
+            flashDrawerAutoSaved('nd-autosave-hint');
+          }
+        };
+        if (ndObsListEl && childObservations.length > 1) {
+          wireVerticalDragReorder(ndObsListEl, { handleSelector: '[data-drag-handle]', onOrderChange: syncDrawerChildrenOrder });
+        }
+        if (ndProbListEl && childProblems.length > 1) {
+          wireVerticalDragReorder(ndProbListEl, { handleSelector: '[data-drag-handle]', onOrderChange: syncDrawerChildrenOrder });
+        }
+
+        // Auto-save parent / tree / parallel edits inside More Menu
+        const metaParentSel = document.getElementById('nd-meta-parent');
+        if (metaParentSel) {
+          metaParentSel.onchange = () => {
+            const newParent = metaParentSel.value || null;
+            const nodeMap = new Map(state.forestNodes.map(n => [n.id, n]));
+            if (wouldCreateForestCycle(node.id, newParent, nodeMap)) {
+              showToast('不能选择自己的子问题作为父问题');
+              metaParentSel.value = node.parent_id || '';
+              return;
+            }
+            const updated = updateForestNodeOptimistic(node.id, { parent_id: newParent, last_touched_at: new Date().toISOString() });
+            const targetRoot = getRootProblemForNode(node.id) || updated || node;
+            autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
+            scheduleIgnitionPreheat();
+            renderForestTab();
+            openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, moreMenuOpen: true });
+            showToast('已更新父问题');
+          };
+        }
+        const metaTreeInp = document.getElementById('nd-meta-tree');
+        if (metaTreeInp) {
+          metaTreeInp.onchange = () => {
+            const newTree = metaTreeInp.value.trim() || node.tree_label;
+            updateForestNodeOptimistic(node.id, { tree_label: newTree, last_touched_at: new Date().toISOString() });
+            renderForestTab();
+            flashDrawerAutoSaved('nd-autosave-hint');
+          };
+        }
+        const metaParallelInp = document.getElementById('nd-meta-parallel');
+        if (metaParallelInp) {
+          metaParallelInp.onchange = () => {
+            const newParallel = metaParallelInp.value.trim() || null;
+            updateForestNodeOptimistic(node.id, { parallel_group: newParallel, last_touched_at: new Date().toISOString() });
+            renderForestTab();
+            flashDrawerAutoSaved('nd-autosave-hint');
+          };
         }
 
         document.querySelectorAll('[data-nd-open-card]').forEach(btn => {
@@ -15234,17 +15594,9 @@ ${domainRule}
           };
         });
 
-        const toggleEditMetaBtn = document.getElementById('nd-toggle-edit-meta');
-        if (toggleEditMetaBtn) {
-          toggleEditMetaBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, editMetaMode: !editMetaMode, moreMenuOpen: false });
-        }
         const toggleMoreBtn = document.getElementById('nd-toggle-more');
         if (toggleMoreBtn) {
-          toggleMoreBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, moreMenuOpen: !moreMenuOpen, editMetaMode: false });
-        }
-        const metaCancelBtn = document.getElementById('nd-meta-cancel');
-        if (metaCancelBtn) {
-          metaCancelBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, editMetaMode: false });
+          toggleMoreBtn.onclick = () => openForestNodeDrawer(node, { ...drawerState, _trackedOpen: true, moreMenuOpen: !moreMenuOpen });
         }
         const toggleAllHistBtn = document.getElementById('nd-toggle-all-hist');
         if (toggleAllHistBtn) {
@@ -15412,32 +15764,6 @@ ${domainRule}
           };
         }
 
-        // In-App Modal Edit Next Step (ZERO native window.prompt!)
-        const editStepBtn = document.getElementById('nd-edit-step');
-        if (editStepBtn) {
-          editStepBtn.onclick = () => {
-            pushModalReturn(reopenSelf);
-            openInlineInputModal({
-              title: '编辑下一步',
-              label: '10–15 分钟能动手的动作（留空可清除）',
-              placeholder: '下一步动作',
-              initialValue: node.next_micro_step || '',
-              confirmText: '保存',
-              onConfirm: (nextVal) => {
-                const updated = updateForestNodeOptimistic(node.id, {
-                  next_micro_step: nextVal || null,
-                  last_touched_at: new Date().toISOString()
-                });
-                scheduleIgnitionPreheat();
-                renderForestTab();
-                clearModalStack();
-                openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true });
-                showToast(nextVal ? '已更新下一步抓手' : '已清除下一步抓手');
-              }
-            });
-          };
-        }
-
         // Complete micro step
         const doneStepBtn = document.getElementById('nd-done-step');
         if (doneStepBtn) {
@@ -15493,10 +15819,13 @@ ${domainRule}
           };
         }
 
-        // Open child node
-        document.querySelectorAll('[data-open-child]').forEach(btn => {
-          btn.onclick = () => {
-            const child = state.forestNodes.find(n => n.id === btn.getAttribute('data-open-child'));
+        // Open child node (ignore drag-handle interactions & immediate post-drag clicks)
+        document.querySelectorAll('[data-open-child]').forEach(row => {
+          row.onclick = (e) => {
+            if (e.target.closest('[data-drag-handle]')) return;
+            const parentList = row.parentElement;
+            if (parentList && parentList.dataset.justDragged === '1') return;
+            const child = state.forestNodes.find(n => n.id === row.getAttribute('data-open-child'));
             if (child) openForestNodeDrawer(child);
           };
         });
@@ -15630,64 +15959,7 @@ ${domainRule}
           };
         }
 
-        // Meta Save (in-place edit mode!)
-        const metaSaveBtn = document.getElementById('nd-meta-save');
-        if (metaSaveBtn) {
-          metaSaveBtn.onclick = () => {
-            const newTitle = (document.getElementById('nd-meta-title')?.value || '').trim();
-            const newRaw = (document.getElementById('nd-meta-raw')?.value || '').trim();
-            const refinedEl = document.getElementById('nd-meta-refined');
-            const newTree = (document.getElementById('nd-meta-tree')?.value || '').trim() || node.tree_label;
-            const newParallel = (document.getElementById('nd-meta-parallel')?.value || '').trim() || null;
-            const parentSel = document.getElementById('nd-meta-parent');
-            const newParent = parentSel ? (parentSel.value || null) : node.parent_id;
-
-            if (!newTitle) {
-              showToast('标题不能为空');
-              return;
-            }
-            const nodeMap = new Map(state.forestNodes.map(n => [n.id, n]));
-            if (!node.is_meta && wouldCreateForestCycle(node.id, newParent, nodeMap)) {
-              showToast('不能选择自己的子问题作为父问题');
-              return;
-            }
-
-            const initialOrderIds = [...childObservations.map(x => x.id), ...childProblems.map(x => x.id)];
-            const reorderedObsIds = Array.from(document.querySelectorAll('#nd-sub-obs-list [data-reorder-id]'))
-              .map(el => el.getAttribute('data-reorder-id'))
-              .filter(Boolean);
-            const reorderedProbIds = Array.from(document.querySelectorAll('#nd-sub-problems-list [data-reorder-id]'))
-              .map(el => el.getAttribute('data-reorder-id'))
-              .filter(Boolean);
-            const finalOrderIds = [...reorderedObsIds, ...reorderedProbIds];
-            const orderChanged = finalOrderIds.length === initialOrderIds.length
-              && finalOrderIds.some((id, idx) => id !== initialOrderIds[idx]);
-            if (orderChanged) {
-              saveChildrenOrderForNode(node.id, finalOrderIds);
-            }
-
-            const patch = {
-              short_title: newTitle.slice(0, 60),
-              raw_problem: newRaw || newTitle,
-              tree_label: node.is_meta ? node.tree_label : newTree,
-              parallel_group: newParallel,
-              parent_id: node.is_meta ? null : newParent,
-              last_touched_at: new Date().toISOString()
-            };
-            if (refinedEl) {
-              patch.refined_problem = refinedEl.value.trim() || null;
-            }
-            const updated = updateForestNodeOptimistic(node.id, patch);
-            if (orderChanged || (!node.is_meta && newParent !== node.parent_id)) {
-              const targetRoot = getRootProblemForNode(node.id) || updated || node;
-              autoLayoutForestNodes(getForestSubtreeNodes(targetRoot.id), true);
-            }
-            scheduleIgnitionPreheat();
-            renderForestTab();
-            openForestNodeDrawer(updated || node, { ...drawerState, _trackedOpen: true, editMetaMode: false });
-            showToast('已保存');
-          };
-        }
+        // (All problem metadata fields now auto-save directly inline on double-click / change!)
       }
 
       // =====================================================================
