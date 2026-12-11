@@ -150,15 +150,34 @@
     }
 
     @media (min-width: 768px) {
-      .shell.forest-wide {
-        max-width: 1180px;
+      .shell {
+        max-width: 720px;
       }
+      .shell.forest-wide {
+        max-width: 1280px;
+      }
+      .bottom-nav,
       .shell.forest-wide .bottom-nav {
-        max-width: 560px;
+        max-width: 580px;
         border-left: 1px solid var(--border);
         border-right: 1px solid var(--border);
         border-top-left-radius: 18px;
         border-top-right-radius: 18px;
+      }
+      .done-hero-box {
+        max-width: 420px;
+      }
+      .toast-wrap {
+        max-width: 500px;
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .shell {
+        max-width: 780px;
+      }
+      .shell.forest-wide {
+        max-width: 1320px;
       }
     }
 
@@ -1305,14 +1324,68 @@
 
     .forest-node-card {
       position: absolute;
-      width: 196px;
-      padding: 11px 13px;
+      width: 224px;
+      padding: 11px 14px;
       border-radius: var(--radius-md);
       background: var(--surface);
       border: 1.5px solid var(--border);
       box-shadow: var(--shadow-sm);
       cursor: pointer;
       transition: box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .forest-collapse-btn {
+      position: absolute;
+      right: 10px;
+      bottom: -11px;
+      z-index: 5;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-xs);
+      cursor: pointer;
+      opacity: 0.78;
+      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .forest-node-card:hover .forest-collapse-btn,
+    .forest-collapse-btn:hover {
+      opacity: 1;
+      border-color: var(--sage);
+      color: var(--sage);
+      background: var(--sage-soft);
+    }
+
+    .forest-collapse-btn.is-collapsed {
+      opacity: 1;
+      border-color: var(--sage-border);
+      background: var(--sage-soft);
+      color: var(--sage);
+      padding: 0 8px;
+    }
+
+    html.dark .forest-collapse-btn,
+    [data-theme="dark"] .forest-collapse-btn {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink-muted);
+    }
+
+    html.dark .forest-collapse-btn.is-collapsed,
+    [data-theme="dark"] .forest-collapse-btn.is-collapsed {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: var(--sage);
     }
 
     .forest-node-card:hover {
@@ -1360,7 +1433,7 @@
     .forest-desire-crown {
       position: absolute;
       transform: translate(-50%, -100%);
-      width: 296px;
+      width: 336px;
       padding: 10px 15px;
       border-radius: 22px 22px 14px 14px;
       background: linear-gradient(135deg, #FFFDF5 0%, #F8EED8 100%);
@@ -1428,6 +1501,7 @@
       margin-top: 1px;
     }
 
+    html.dark .forest-desire-crown,
     [data-theme="dark"] .forest-desire-crown {
       background: linear-gradient(135deg, #2D261A 0%, #241E14 100%);
       border-color: #8E7340;
@@ -1435,16 +1509,19 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
 
+    html.dark .forest-desire-crown.is-empty,
     [data-theme="dark"] .forest-desire-crown.is-empty {
       background: rgba(45, 38, 26, 0.65);
       color: #BFA878;
     }
 
+    html.dark .forest-desire-crown-star,
     [data-theme="dark"] .forest-desire-crown-star {
       background: rgba(215, 184, 122, 0.18);
       color: #E0BD73;
     }
 
+    html.dark .forest-desire-crown-cycle,
     [data-theme="dark"] .forest-desire-crown-cycle {
       background: rgba(224, 189, 115, 0.16);
       color: #E0BD73;
@@ -2337,6 +2414,193 @@
       background: rgba(138, 175, 148, 0.08);
     }
 
+    /* Native Zero-CDN WYSIWYG Rich-Text Display & Editor */
+    .rich-content {
+      font-size: 13.5px;
+      line-height: 1.68;
+      color: var(--ink);
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .rich-content > :first-child { margin-top: 0; }
+    .rich-content > :last-child { margin-bottom: 0; }
+    .rich-content p,
+    .rich-content div { margin: 0 0 0.45em; }
+    .rich-content h2 {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 0.7em 0 0.35em;
+    }
+    .rich-content h3,
+    .rich-content h4 {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--ink);
+      margin: 0.6em 0 0.3em;
+    }
+    .rich-content ul,
+    .rich-content ol {
+      margin: 0.3em 0 0.55em;
+      padding-left: 1.45em;
+    }
+    .rich-content li { margin: 0.18em 0; }
+    .rich-content blockquote {
+      margin: 0.45em 0;
+      padding: 6px 12px;
+      border-left: 3px solid var(--sage);
+      background: var(--sage-soft);
+      border-radius: 0 8px 8px 0;
+      color: var(--ink-secondary);
+    }
+    .rich-content mark {
+      background: rgba(236, 194, 96, 0.36);
+      color: inherit;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    html.dark .rich-content mark {
+      background: rgba(217, 155, 78, 0.32);
+    }
+    .rich-content code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      color: var(--terra);
+    }
+    .rich-content pre {
+      margin: 0.45em 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .rich-content pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--ink);
+    }
+    .rich-content hr {
+      border: none;
+      border-top: 1px dashed var(--border);
+      margin: 0.75em 0;
+    }
+    .rich-content a {
+      color: var(--sage);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .rich-placeholder {
+      color: var(--ink-muted);
+      font-style: normal;
+    }
+
+    .rich-editor-shell {
+      border: 1.5px solid var(--sage);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(45, 76, 56, 0.08);
+      display: flex;
+      flex-direction: column;
+    }
+
+    html.dark .rich-editor-shell {
+      box-shadow: 0 0 0 3px rgba(138, 175, 148, 0.14);
+    }
+
+    .rich-toolbar {
+      position: sticky;
+      top: -18px;
+      z-index: 12;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 8px;
+      background: rgba(250, 249, 246, 0.96);
+      border-bottom: 1px solid var(--border-soft);
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    html.dark .rich-toolbar {
+      background: rgba(33, 32, 29, 0.96);
+    }
+
+    .rich-tool-btn {
+      min-width: 28px;
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .rich-tool-btn:hover {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .rich-tool-btn.is-active {
+      background: var(--sage-soft);
+      color: var(--sage);
+      border-color: var(--sage-border);
+    }
+
+    .rich-tool-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border-soft);
+      margin: 0 3px;
+    }
+
+    .rich-editor-body {
+      min-height: 92px;
+      padding: 10px 12px;
+      outline: none;
+      height: auto;
+      overflow: visible;
+    }
+
+    .rich-editor-body:empty::before {
+      content: attr(data-placeholder);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .rich-editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -2528,6 +2792,26 @@
         border-radius: 24px;
         border: 1px solid var(--border);
         padding: 22px;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .modal-sheet {
+        max-width: min(640px, calc(100vw - 48px));
+        padding: 24px 26px;
+      }
+      .modal-sheet.modal-sheet-wide {
+        max-width: min(820px, calc(100vw - 48px));
+        padding: 26px 30px;
+      }
+      .rich-toolbar {
+        top: -24px;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      .modal-sheet.modal-sheet-wide {
+        max-width: 860px;
       }
     }
 
@@ -3388,21 +3672,48 @@
         return Boolean(root && !root.classList.contains('hidden'));
       }
 
+      let activeInlineEditorController = null;
+
+      function flushActiveInlineEditor(commit = true) {
+        const ctrl = activeInlineEditorController;
+        if (ctrl && typeof ctrl.finish === 'function') {
+          try { ctrl.finish(commit); } catch (_) {}
+        }
+        activeInlineEditorController = null;
+      }
+
       function autoGrowTextarea(el) {
         if (!el || el.readOnly) return;
-        el.style.height = 'auto';
+        const sheet = el.closest('.modal-sheet');
+        const prevSheetScroll = sheet ? sheet.scrollTop : 0;
+        const prevWinY = window.scrollY;
+        const prevWinX = window.scrollX;
+        const prevSheetH = sheet ? sheet.scrollHeight : 0;
+        if (sheet && prevSheetScroll > 0) {
+          sheet.style.minHeight = `${Math.max(sheet.clientHeight, prevSheetH)}px`;
+        }
+        el.style.height = '0px';
         const cs = window.getComputedStyle(el);
         const borderY = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
         const nextH = Math.max(44, Math.ceil(el.scrollHeight + borderY));
         el.style.height = `${nextH}px`;
+        if (sheet) {
+          if (sheet.style.minHeight) sheet.style.minHeight = '';
+          if (sheet.scrollTop !== prevSheetScroll) sheet.scrollTop = prevSheetScroll;
+        }
+        if (window.scrollY !== prevWinY || window.scrollX !== prevWinX) {
+          window.scrollTo(prevWinX, prevWinY);
+        }
       }
 
       function initAutoGrowTextareas(container) {
         if (!container) return;
         const syncAll = () => {
+          const prevScroll = container.scrollTop;
           container.querySelectorAll('textarea.textarea-autogrow').forEach(ta => {
             if (ta.offsetParent !== null) autoGrowTextarea(ta);
           });
+          if (container.scrollTop !== prevScroll) container.scrollTop = prevScroll;
         };
         container.querySelectorAll('textarea.textarea-autogrow').forEach(ta => {
           ta.addEventListener('input', () => autoGrowTextarea(ta));
@@ -3424,9 +3735,11 @@
         }
       }
 
-      function openModal(html) {
+      function openModal(html, opts = {}) {
+        flushActiveInlineEditor(true);
         const root = document.getElementById('modal-root');
         const sheet = document.getElementById('modal-sheet');
+        sheet.classList.toggle('modal-sheet-wide', Boolean(opts && opts.wide));
         sheet.innerHTML = html;
         sheet.scrollTop = 0;
         root.classList.remove('hidden');
@@ -3435,6 +3748,7 @@
       }
 
       function closeModal() {
+        flushActiveInlineEditor(true);
         clearModalStack();
         const root = document.getElementById('modal-root');
         const sheet = document.getElementById('modal-sheet');
@@ -3443,6 +3757,7 @@
           sheet.__autoGrowRo = null;
         }
         root.classList.add('hidden');
+        sheet.classList.remove('modal-sheet-wide');
         sheet.innerHTML = '';
         document.body.classList.remove('modal-open');
       }
@@ -6659,9 +6974,10 @@ ${domainRule}
       function getTreeObservationsPromptContext(rootOrNodeId) {
         const obs = getTreeActiveObservations(rootOrNodeId);
         if (obs.length === 0) return '';
-        const lines = obs.slice(0, 12).map(o =>
-          `- 【观察认识】${o.short_title}${o.raw_problem && o.raw_problem !== o.short_title ? `（详述：${String(o.raw_problem).slice(0, 100)}）` : ''}`
-        ).join('\n');
+        const lines = obs.slice(0, 12).map(o => {
+          const plainRaw = richHtmlToPlainText(o.raw_problem || '');
+          return `- 【观察认识】${o.short_title}${plainRaw && plainRaw !== o.short_title ? `（详述：${plainRaw.slice(0, 100)}）` : ''}`;
+        }).join('\n');
         return `\n\n【本问题树已验证的有效前置观察共识（务必尊重，不得给出违背这些观察的建议）】：\n${lines}`;
       }
 
@@ -6711,10 +7027,10 @@ ${domainRule}
    - ✅ 秒燃（画面+爽感+行动欲）：“把大脑拖延的开关摸透后，早上坐到桌前 5 分钟就能直接开工，晚上合上电脑彻底去玩，一点愧疚感都没有。”`;
 
         const subStr = rootNode
-          ? getForestSubtreeNodes(rootNode.id).slice(0, 8).map(n => `- ${n.short_title}：${String(n.refined_problem || n.raw_problem || '').slice(0, 60)}`).join('\n')
+          ? getForestSubtreeNodes(rootNode.id).slice(0, 8).map(n => `- ${n.short_title}：${richHtmlToPlainText(n.refined_problem || n.raw_problem || '').slice(0, 60)}`).join('\n')
           : '用户未绑定具体问题，请写一条直击当下行动力与掌控感的渴望画面';
         const baseUser = rootNode
-          ? `核心问题：${rootNode.short_title}\n问题表述：${rootNode.refined_problem || rootNode.raw_problem}\n子树脉络：\n${subStr}`
+          ? `核心问题：${rootNode.short_title}\n问题表述：${richHtmlToPlainText(rootNode.refined_problem || rootNode.raw_problem)}\n子树脉络：\n${subStr}`
           : '请为我生成一条具体、带画面感、看了立刻充满干劲的渴望锚点。';
         const { sys, user } = applyUserPriorityPrompt(baseSys, baseUser, customPrompt);
         try {
@@ -6744,7 +7060,7 @@ ${domainRule}
           const hasDesire = getDesireAnchorsForRoot(r).length > 0;
           const lastMs = Math.max(...sub.map(n => new Date(n.last_touched_at || n.updated_at || 0).getTime()));
           const idleDays = Math.max(0, Math.floor((Date.now() - lastMs) / MS_PER_DAY));
-          return `ID:${r.id} | 问题:${r.short_title} | 描述:${String(r.refined_problem || r.raw_problem || '').slice(0, 60)} | 问题节点:${sub.length}(已完成${doneCnt}/进行中${doingCnt}/未进行${todoCnt}) | 已有渴望:${hasDesire ? '有' : '无'} | 距上次推进:${idleDays}天${r.is_meta ? ' | [元系统]' : ''}`;
+          return `ID:${r.id} | 问题:${r.short_title} | 描述:${richHtmlToPlainText(r.refined_problem || r.raw_problem || '').slice(0, 60)} | 问题节点:${sub.length}(已完成${doneCnt}/进行中${doingCnt}/未进行${todoCnt}) | 已有渴望:${hasDesire ? '有' : '无'} | 距上次推进:${idleDays}天${r.is_meta ? ' | [元系统]' : ''}`;
         }).join('\n');
 
         const baseSys = `你是“兴趣点火”页的战略参谋。请从用户的全部顶层大问题中，挑选出此刻【最值得优先攻克、最容易产生杠杆推进】的 1 个顶层问题。
@@ -6797,7 +7113,7 @@ ${domainRule}
             ? (n.is_refuted ? '已推翻观察' : '观察认识')
             : `${n.problem_mode === 'clear' ? '清晰·' : ''}${FOREST_STATUS_META[n.status]?.label || n.status}${n.is_frozen ? '·已冻结' : ''}`;
           const pTitle = n.parent_id ? (subtree.find(x => x.id === n.parent_id)?.short_title || '根') : '顶层根问题';
-          return `- [${roleTag}] ${n.short_title}（上级：${pTitle}）| 核心：${String(n.refined_problem || n.raw_problem || '').slice(0, 65)}`;
+          return `- [${roleTag}] ${n.short_title}（上级：${pTitle}）| 核心：${richHtmlToPlainText(n.refined_problem || n.raw_problem || '').slice(0, 65)}`;
         }).join('\n');
         const histStr = topHist.map(h => `- [${h.title}] ${String(h.content || '').slice(0, 55)}`).join('\n') || '暂无推进历史';
         const obsCtx = getTreeObservationsPromptContext(targetRoot.id);
@@ -6978,14 +7294,14 @@ ${domainRule}
   ]
 }`;
         const obsCtx = getTreeObservationsPromptContext(node.id);
-        const baseUser = `所属树：${node.tree_label}\n折叠短语：${node.short_title}\n${node.refined_problem ? `【用户已批红的核心母题（高优先级锚点）】：${node.refined_problem}\n` : ''}原始模糊表述（含随口举例噪音，注意剥离）：${node.raw_problem}\n已有子节点：${children.map(c => c.short_title).join('、') || '暂无'}${obsCtx}\n完整分析历史：\n${histText}`;
+        const baseUser = `所属树：${node.tree_label}\n折叠短语：${node.short_title}\n${node.refined_problem ? `【用户已批红的核心母题（高优先级锚点）】：${node.refined_problem}\n` : ''}原始模糊表述（含随口举例噪音，注意剥离）：${richHtmlToPlainText(node.raw_problem)}\n已有子节点：${children.map(c => c.short_title).join('、') || '暂无'}${obsCtx}\n完整分析历史：\n${histText}`;
         const { sys, user } = applyUserPriorityPrompt(baseSys, baseUser, customPrompt);
         try {
           const res = await callOpenAiCompatible(sys, user, true);
           trackActivity('cabinet', 'ai_trigger', node.id, { feature: 'forest_split', ok: true }, Date.now() - t0);
           return {
             short_title: String(res.short_title || node.short_title).trim().slice(0, 32),
-            refined_problem: String(res.refined_problem || node.refined_problem || node.raw_problem).trim(),
+            refined_problem: String(res.refined_problem || node.refined_problem || richHtmlToPlainText(node.raw_problem)).trim(),
             next_micro_step: String(res.next_micro_step || '').trim(),
             sub_nodes: Array.isArray(res.sub_nodes) ? res.sub_nodes.slice(0, 4).map(s => ({
               short_title: String(s.short_title || '').trim().slice(0, 28),
@@ -7009,7 +7325,7 @@ ${domainRule}
 2. 抓手必须指向实质外部输入或行动推进（例如查阅 1 套经典学科分类框架、做 1 次最小调研/实验、列出关键决策判据），严禁建议“把原文里的例子改写成问题/重新整理这段话”这类原地倒腾文字的伪动作！
 3. 返回纯 JSON：{"next_micro_step": "具体可执行的一句话动作（<=40字）", "rationale": "20字内说明为何从这步切入最省力"}。严禁长篇说教。`;
         const obsCtx = getTreeObservationsPromptContext(node.id);
-        const baseUser = `所属树：${node.tree_label}\n节点：${node.short_title}\n${node.refined_problem ? `已批红具象表述（核心目标）：${node.refined_problem}\n` : ''}原始表述：${node.raw_problem}\n当前抓手：${node.next_micro_step || '无'}${obsCtx}\n分析历史：\n${histText}`;
+        const baseUser = `所属树：${node.tree_label}\n节点：${node.short_title}\n${node.refined_problem ? `已批红具象表述（核心目标）：${node.refined_problem}\n` : ''}原始表述：${richHtmlToPlainText(node.raw_problem)}\n当前抓手：${node.next_micro_step || '无'}${obsCtx}\n分析历史：\n${histText}`;
         const { sys, user } = applyUserPriorityPrompt(baseSys, baseUser, customPrompt);
         try {
           const res = await callOpenAiCompatible(sys, user, true);
@@ -7028,7 +7344,7 @@ ${domainRule}
       async function aiReorganizeForest(nodesList, customPrompt = '') {
         const t0 = Date.now();
         const nodeStr = nodesList.map(n =>
-          `ID:${n.id} | 树:${n.tree_label} | 父ID:${n.parent_id || 'ROOT'} | 并列组:${n.parallel_group || '无'} | 标题:${n.short_title} | 状态:${n.status} | 原述:${String(n.raw_problem).slice(0, 48)}`
+          `ID:${n.id} | 树:${n.tree_label} | 父ID:${n.parent_id || 'ROOT'} | 并列组:${n.parallel_group || '无'} | 标题:${n.short_title} | 状态:${n.status} | 原述:${richHtmlToPlainText(n.raw_problem).slice(0, 48)}`
         ).join('\n');
 
         const baseSys = `你是破局森林的脉络梳理内阁。请审视现有节点，只提出真正能让脉络更清晰的结构调整建议（挂到更合理的父节点、将无法强行融合的节点设为并列分组、或精炼过长的折叠短语）。
@@ -7128,7 +7444,7 @@ ${domainRule}
   "steps": ["若为 clear 填 2 到 4 步极简可执行动作；若为 fuzzy 返回空数组"],
   "done_criteria": "若为 clear 填 1 句明确完成标准（<=28字）；若为 fuzzy 返回空串"
 }`;
-        const baseUser = `问题描述：${node.raw_problem}\n${roughPath ? `用户已有的半截思路：${roughPath}\n` : ''}${userForcedMode ? `用户已手动指定形态：${userForcedMode}\n` : ''}`;
+        const baseUser = `问题描述：${richHtmlToPlainText(node.raw_problem)}\n${roughPath ? `用户已有的半截思路：${roughPath}\n` : ''}${userForcedMode ? `用户已手动指定形态：${userForcedMode}\n` : ''}`;
         try {
           const res = await callOpenAiCompatible(baseSys, baseUser, true);
           const mins = [15, 30, 60, 120].includes(Number(res.est_minutes)) ? Number(res.est_minutes) : 30;
@@ -7185,7 +7501,7 @@ ${domainRule}
         const t0 = Date.now();
         const subtree = getForestSubtreeNodes(node.id).filter(n => n.id !== node.id);
         const subProbStr = subtree.filter(n => n.node_kind !== 'observation').slice(0, 8)
-          .map(n => `- [${FOREST_STATUS_META[n.status]?.label || n.status}] ${n.short_title}：${String(n.refined_problem || n.raw_problem || '').slice(0, 50)}`).join('\n') || '无';
+          .map(n => `- [${FOREST_STATUS_META[n.status]?.label || n.status}] ${n.short_title}：${richHtmlToPlainText(n.refined_problem || n.raw_problem || '').slice(0, 50)}`).join('\n') || '无';
         const obsCtx = getTreeObservationsPromptContext(node.id);
         const histText = (node.analysis_history || []).slice(-6).map(h => `- ${String(h.content || '').slice(0, 60)}`).join('\n') || '无';
 
@@ -7198,7 +7514,7 @@ ${domainRule}
   "energy": "low 或 mid 或 high",
   "env": "phone 或 pc 或 offline"
 }`;
-        const baseUser = `节点标题：${node.short_title}\n问题表述：${node.refined_problem || node.raw_problem}\n已有探索子问题：\n${subProbStr}${obsCtx}\n历史推进：\n${histText}`;
+        const baseUser = `节点标题：${node.short_title}\n问题表述：${richHtmlToPlainText(node.refined_problem || node.raw_problem)}\n已有探索子问题：\n${subProbStr}${obsCtx}\n历史推进：\n${histText}`;
         const { sys, user } = applyUserPriorityPrompt(baseSys, baseUser, customPrompt);
         try {
           const res = await callOpenAiCompatible(sys, user, true);
@@ -7229,7 +7545,7 @@ ${domainRule}
     {"short_title": "6到16字切入子问题短语", "raw_problem": "具体说明这个切入点要排查什么隐性阻力（<=45字）"}
   ]
 }`;
-        const baseUser = `卡壳任务：${node.short_title}\n原始表述：${node.raw_problem}\n卡壳/断点信息：${stuckReason || node.clear_spec?.resume_note || '多次跳过，存在隐性阻力'}${obsCtx}`;
+        const baseUser = `卡壳任务：${node.short_title}\n原始表述：${richHtmlToPlainText(node.raw_problem)}\n卡壳/断点信息：${stuckReason || node.clear_spec?.resume_note || '多次跳过，存在隐性阻力'}${obsCtx}`;
         try {
           const res = await callOpenAiCompatible(baseSys, baseUser, true);
           trackActivity('cabinet', 'ai_trigger', node.id, { feature: 'clear_break_ice', ok: true }, Date.now() - t0);
@@ -7626,7 +7942,7 @@ ${domainRule}
           const card = m.card_id ? state.cards.find(c => c.id === m.card_id) : null;
           const hist = (node?.analysis_history || []).slice(-4).map(h => h.content).join(' | ') || '暂无';
           return `[提案#${idx + 1} | 类型:${m.proposal_type} | 火花:${m.spark_hint || ''}]
-- 森林节点(ID:${node.id} | 树:${node.tree_label}): 标题=${node.short_title}；原述=${node.raw_problem}；具象=${node.refined_problem || '无'}；历史=${hist}`
+- 森林节点(ID:${node.id} | 树:${node.tree_label}): 标题=${node.short_title}；原述=${richHtmlToPlainText(node.raw_problem)}；具象=${node.refined_problem || '无'}；历史=${hist}`
             + (card ? `\n- 保鲜卡(ID:${card.id} | 类:${normalizeDomainLabel(card.domain_tag)}): 事实=${card.front_fact}；感受=${card.back_anchor}；认识=${(card.evolution_tags || []).join('/')}` : '');
         }).join('\n\n');
 
@@ -9038,7 +9354,7 @@ ${domainRule}
 
             <div class="card" style="padding:15px 16px;">
               <div style="font-size:12px;color:var(--sage);font-weight:600;margin-bottom:5px;">${esc(metaNode?.short_title || DEFAULT_META_TITLE)}</div>
-              <p class="fact-hero-text" style="font-size:15px;">${esc(metaNode?.raw_problem || DEFAULT_META_PROBLEM)}</p>
+              <p class="fact-hero-text" style="font-size:15px;">${esc(richHtmlToPlainText(metaNode?.raw_problem || DEFAULT_META_PROBLEM))}</p>
               ${metaNode?.next_micro_step ? `
                 <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border-soft);font-size:12px;color:var(--ink-secondary);line-height:1.55;">
                   <strong style="color:var(--sage);">15 分钟抓手：</strong>${esc(metaNode.next_micro_step)}
@@ -9057,7 +9373,7 @@ ${domainRule}
                           <span class="status-dot ${p.status || 'active'}"></span>
                           <span>${esc(p.short_title)}</span>
                         </div>
-                        <div class="line-clamp-2" style="font-size:12px;color:var(--ink-muted);margin-top:3px;padding-left:16px;">${esc(p.raw_problem)}</div>
+                        <div class="line-clamp-2" style="font-size:12px;color:var(--ink-muted);margin-top:3px;padding-left:16px;">${esc(richHtmlToPlainText(p.raw_problem))}</div>
                       </div>
                       <span style="color:var(--ink-muted);flex-shrink:0;display:inline-flex;">${ICONS.chevronRight}</span>
                     </button>
@@ -11608,6 +11924,95 @@ ${domainRule}
         return Array.from(map.values());
       }
 
+      const FOREST_NODE_W = 224;
+      const FOREST_NODE_HALF_W = 112;
+
+      function getForestCollapsedMap() {
+        const raw = state.prefs.ignition_cache?.forest_collapsed_nodes;
+        return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+      }
+
+      function isForestNodeCollapsed(nodeId) {
+        return Boolean(nodeId && getForestCollapsedMap()[nodeId]);
+      }
+
+      function setForestNodeCollapsed(nodeId, collapsed) {
+        if (!nodeId) return false;
+        const prev = getForestCollapsedMap();
+        const cur = Boolean(prev[nodeId]);
+        const next = Boolean(collapsed);
+        if (cur === next) return false;
+        const nextMap = { ...prev };
+        if (next) nextMap[nodeId] = true;
+        else delete nextMap[nodeId];
+        state.prefs.ignition_cache = {
+          ...(state.prefs.ignition_cache || {}),
+          forest_collapsed_nodes: nextMap
+        };
+        persistUserCache();
+        enqueueSyncOp({ type: 'save_prefs' });
+        return true;
+      }
+
+      function expandAncestorsForNode(nodeId) {
+        if (!nodeId) return false;
+        const byId = new Map(state.forestNodes.map(n => [n.id, n]));
+        let cur = byId.get(nodeId);
+        let changed = false;
+        const seen = new Set();
+        while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.parent_id)) {
+          seen.add(cur.parent_id);
+          if (isForestNodeCollapsed(cur.parent_id)) {
+            setForestNodeCollapsed(cur.parent_id, false);
+            changed = true;
+          }
+          cur = byId.get(cur.parent_id);
+        }
+        return changed;
+      }
+
+      function getForestCanvasCollapseMeta(allTreeNodes) {
+        const byId = new Map(allTreeNodes.map(n => [n.id, n]));
+        const kidsMap = new Map();
+        allTreeNodes.forEach(n => {
+          if (n.parent_id && byId.has(n.parent_id)) {
+            if (!kidsMap.has(n.parent_id)) kidsMap.set(n.parent_id, []);
+            kidsMap.get(n.parent_id).push(n);
+          }
+        });
+        const countDesc = (id, seen = new Set()) => {
+          if (seen.has(id)) return 0;
+          seen.add(id);
+          let total = 0;
+          for (const k of (kidsMap.get(id) || [])) {
+            total += 1 + countDesc(k.id, seen);
+          }
+          return total;
+        };
+        const hiddenIds = new Set();
+        const markHidden = (id, seen = new Set()) => {
+          if (seen.has(id)) return;
+          seen.add(id);
+          for (const k of (kidsMap.get(id) || [])) {
+            hiddenIds.add(k.id);
+            markHidden(k.id, seen);
+          }
+        };
+        allTreeNodes.forEach(n => {
+          if (isForestNodeCollapsed(n.id) && (kidsMap.get(n.id)?.length || 0) > 0) {
+            markHidden(n.id);
+          }
+        });
+        const directChildCount = new Map();
+        const hiddenDescCount = new Map();
+        allTreeNodes.forEach(n => {
+          directChildCount.set(n.id, (kidsMap.get(n.id) || []).length);
+          hiddenDescCount.set(n.id, countDesc(n.id));
+        });
+        const visibleCanvasNodes = allTreeNodes.filter(n => !hiddenIds.has(n.id));
+        return { visibleCanvasNodes, hiddenIds, directChildCount, hiddenDescCount };
+      }
+
       function estimateForestCardHeight(n) {
         if (!n) return 60;
         const title = String(n._effShortTitle || n.short_title || '');
@@ -11615,7 +12020,7 @@ ${domainRule}
         for (let i = 0; i < title.length; i++) {
           visualChars += title.charCodeAt(i) > 127 ? 1 : 0.56;
         }
-        const lines = Math.max(1, Math.ceil(visualChars / 11.2));
+        const lines = Math.max(1, Math.ceil(visualChars / 13.0));
         const hasTags = Boolean(
           n.node_kind === 'observation' ||
           n.problem_mode === 'clear' ||
@@ -11630,10 +12035,10 @@ ${domainRule}
         const prev = (state.prefs.ignition_cache && typeof state.prefs.ignition_cache.forest_layout_v3_roots === 'object')
           ? state.prefs.ignition_cache.forest_layout_v3_roots
           : {};
-        if (prev[rootId]) return;
+        if (prev[rootId] === 4) return;
         state.prefs.ignition_cache = {
           ...(state.prefs.ignition_cache || {}),
-          forest_layout_v3_roots: { ...prev, [rootId]: true }
+          forest_layout_v3_roots: { ...prev, [rootId]: 4 }
         };
         persistUserCache();
         if (syncRemote) enqueueSyncOp({ type: 'save_prefs' });
@@ -11659,12 +12064,12 @@ ${domainRule}
           return String(a.tree_label).localeCompare(String(b.tree_label), 'zh-CN');
         });
 
-        const NODE_W = 196;
-        const ROOT_OBS_X_GAP = 80; // Extra clearance beside root's wider Desire Crown (296px)
-        const CHILD_OBS_X_GAP = 58;
+        const NODE_W = FOREST_NODE_W;
+        const ROOT_OBS_X_GAP = 92; // Extra clearance beside root's wider Desire Crown (336px)
+        const CHILD_OBS_X_GAP = 62;
         const OBS_Y_GAP = 18;
-        const PROB_X_GAP = 44;
-        const PROB_Y_GAP = 72;
+        const PROB_X_GAP = 46;
+        const PROB_Y_GAP = 74;
         const OBS_TO_PROB_Y_GAP = 42;
 
         const sortByCustomOrder = (parentId, list) => {
@@ -11816,7 +12221,7 @@ ${domainRule}
           state.forest.scale = 1;
           return;
         }
-        const NODE_W = 196;
+        const NODE_W = FOREST_NODE_W;
         const NODE_H = 74;
         let CROWN_EXTRA_H = 0;
         if (hasRootCrown) {
@@ -11906,7 +12311,7 @@ ${domainRule}
 
       function renderForestSvgEdges(effNodes, crownRootId = null) {
         const nodeMap = new Map(effNodes.map(n => [n.id, n]));
-        const NODE_W = 196;
+        const NODE_W = FOREST_NODE_W;
         const estimateCardHeight = estimateForestCardHeight;
         const parts = [];
 
@@ -12543,15 +12948,38 @@ ${domainRule}
         const activeRoot = roots.find(r => r.id === state.forest.selectedRootId) || null;
         const visibleNodes = activeRoot ? getForestSubtreeNodes(activeRoot.id) : [];
 
-        const hasV3Layout = Boolean(activeRoot && state.prefs.ignition_cache?.forest_layout_v3_roots?.[activeRoot.id]);
+        const activeHighlightIdEarly = (state.forest.highlightNodeId && Date.now() < (state.forest.highlightUntil || 0))
+          ? state.forest.highlightNodeId
+          : null;
+        if (activeHighlightIdEarly) {
+          expandAncestorsForNode(activeHighlightIdEarly);
+        }
+
+        const hasV4Layout = Boolean(activeRoot && state.prefs.ignition_cache?.forest_layout_v3_roots?.[activeRoot.id] === 4);
         if (
           visibleNodes.some(n => !Number.isFinite(Number(n.pos_x)) || !Number.isFinite(Number(n.pos_y))) ||
-          (!hasV3Layout && visibleNodes.length > 1)
+          (!hasV4Layout && visibleNodes.length > 1)
         ) {
           autoLayoutForestNodes(visibleNodes, false);
         }
 
-        const effNodes = computeEffectiveForestNodes(visibleNodes);
+        const collapseMeta = getForestCanvasCollapseMeta(visibleNodes);
+        const effNodes = computeEffectiveForestNodes(collapseMeta.visibleCanvasNodes);
+        if (collapseMeta.hiddenIds.size > 0 && effNodes.length > 0) {
+          autoLayoutForestNodes(effNodes, false);
+        }
+        if (state.forest._pendingCollapseAnchor) {
+          const anc = state.forest._pendingCollapseAnchor;
+          state.forest._pendingCollapseAnchor = null;
+          const afterNode = effNodes.find(x => x.id === anc.nodeId);
+          if (afterNode) {
+            const sc = state.forest.scale || 1;
+            const dx = Math.round((anc.beforeX - (Number(afterNode.pos_x) || 0)) * sc);
+            const dy = Math.round((anc.beforeY - (Number(afterNode.pos_y) || 0)) * sc);
+            state.forest.panX = Math.round((state.forest.panX || 0) + dx);
+            state.forest.panY = Math.round((state.forest.panY || 0) + dy);
+          }
+        }
 
         const coverAnchors = activeRoot ? getDesireAnchorsForRoot(activeRoot) : [];
         const coverKey = activeRoot?.id || '__none__';
@@ -12630,7 +13058,7 @@ ${domainRule}
           const desireCrownHtml = `
             <div class="forest-desire-crown ${activeCover ? '' : 'is-empty'}" id="forest-desire-crown"
               role="button" tabindex="0" title="${activeCover ? '点击编辑渴望' : '点击添加渴望'}"
-              style="left:${rootX + 98}px;top:${rootY - 22}px;">
+              style="left:${rootX + FOREST_NODE_HALF_W}px;top:${rootY - 22}px;">
               <span class="forest-desire-crown-star">✦</span>
               <span class="forest-desire-crown-text">${activeCover ? esc(crownText) : '添加渴望'}</span>
               ${coverAnchors.length > 1 ? `
@@ -12646,6 +13074,9 @@ ${domainRule}
             const st = FOREST_STATUS_META[n.status] || FOREST_STATUS_META.todo;
             const x = Number(n.pos_x) || 80;
             const y = Number(n.pos_y) || 120;
+            const childCnt = collapseMeta.directChildCount.get(n.id) || 0;
+            const hiddenCnt = collapseMeta.hiddenDescCount.get(n.id) || 0;
+            const isCol = childCnt > 0 && isForestNodeCollapsed(n.id);
             const roleClasses = [
               n.is_meta ? 'is-meta' : '',
               isObs ? 'is-observation' : '',
@@ -12674,6 +13105,14 @@ ${domainRule}
                     </div>
                   </div>
                 </div>
+                ${childCnt > 0 ? `
+                  <button type="button" class="forest-collapse-btn ${isCol ? 'is-collapsed' : ''}"
+                    data-collapse-node="${esc(n.id)}"
+                    aria-expanded="${isCol ? 'false' : 'true'}"
+                    title="${isCol ? `展开下属 ${hiddenCnt} 项（子问题与观察）` : '收起下属子问题与观察'}">
+                    ${isCol ? `+${hiddenCnt}` : '−'}
+                  </button>
+                ` : ''}
               </div>
             `;
           }).join('');
@@ -12771,6 +13210,27 @@ ${domainRule}
           }
         };
         document.addEventListener('click', window.__neihuaForPickerOutside);
+
+        // Tree Node Collapse / Expand Toggle (persisted to Supabase via user_prefs.ignition_cache.forest_collapsed_nodes)
+        container.querySelectorAll('.forest-collapse-btn[data-collapse-node]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nid = btn.getAttribute('data-collapse-node');
+            if (!nid) return;
+            const beforeNode = effNodes.find(x => x.id === nid);
+            if (beforeNode) {
+              state.forest._pendingCollapseAnchor = {
+                nodeId: nid,
+                beforeX: Number(beforeNode.pos_x) || 0,
+                beforeY: Number(beforeNode.pos_y) || 0
+              };
+            }
+            const nextCollapsed = !isForestNodeCollapsed(nid);
+            setForestNodeCollapsed(nid, nextCollapsed);
+            renderForestTab();
+          };
+        });
 
         // Root Desire Crown click (Edit) + multi-desire cycle button
         const crownEl = document.getElementById('forest-desire-crown');
@@ -12913,7 +13373,7 @@ ${domainRule}
 
         const syncCrownToNode = (nid, nx, ny) => {
           if (crownEl && crownRootId && nid === crownRootId) {
-            crownEl.style.left = `${nx + 98}px`;
+            crownEl.style.left = `${nx + FOREST_NODE_HALF_W}px`;
             crownEl.style.top = `${ny - 22}px`;
           }
         };
@@ -12968,7 +13428,7 @@ ${domainRule}
         };
 
         shell.onpointerdown = (e) => {
-          if (e.target.closest('.forest-canvas-controls') || e.target.closest('.forest-desire-crown')) return;
+          if (e.target.closest('.forest-canvas-controls') || e.target.closest('.forest-desire-crown') || e.target.closest('.forest-collapse-btn')) return;
           activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
           try { shell.setPointerCapture(e.pointerId); } catch (_) {}
 
@@ -13087,7 +13547,7 @@ ${domainRule}
             } else {
               const movedNode = effNodes.find(x => x.id === nid);
               if (movedNode) {
-                if (crownRootId && !state.prefs.ignition_cache?.forest_layout_v3_roots?.[crownRootId]) {
+                if (crownRootId && state.prefs.ignition_cache?.forest_layout_v3_roots?.[crownRootId] !== 4) {
                   effNodes.forEach(en => {
                     if (en.id !== nid) {
                       updateForestNodeOptimistic(en.id, {
@@ -13145,7 +13605,10 @@ ${domainRule}
             : state.forestNodes;
           autoLayoutForestNodes(subset, true);
           if (state.forest.selectedRootId) markForestLayoutV3(state.forest.selectedRootId, true);
-          centerForestViewport(subset, null, Boolean(crownRootId));
+          const visForCenter = getForestCanvasCollapseMeta(subset).visibleCanvasNodes;
+          const effCenter = computeEffectiveForestNodes(visForCenter);
+          if (effCenter.length < subset.length) autoLayoutForestNodes(effCenter, false);
+          centerForestViewport(effCenter, null, Boolean(crownRootId));
           renderForestTab();
           showToast('已重新排布');
         };
@@ -13291,6 +13754,7 @@ ${domainRule}
                   next_step: ''
                 }]
               });
+              setForestNodeCollapsed(parentNode.id, false);
               const subset = getForestSubtreeNodes(root.id);
               autoLayoutForestNodes(subset, true);
               centerForestViewport(subset, null, true);
@@ -13347,6 +13811,7 @@ ${domainRule}
               state.forest.tab = initialMode === 'clear' ? 'clear' : 'fuzzy';
             }
             if (initialMode === 'fuzzy' || resolvedParent) {
+              if (resolvedParent) setForestNodeCollapsed(resolvedParent.id, false);
               state.forest.selectedRootId = targetRoot.id;
               state.forest._lastCenteredRootId = null;
               const subset = getForestSubtreeNodes(targetRoot.id);
@@ -13763,6 +14228,239 @@ ${domainRule}
         hint._t = setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 1500);
       }
 
+      // =====================================================================
+      // NATIVE ZERO-CDN WYSIWYG RICH-TEXT ENGINE (Backward-Compatible w/ Plain Text)
+      // =====================================================================
+      const RICH_TAG_DETECT_RE = /<(p|div|br|h[2-4]|strong|b|em|i|u|s|del|mark|ul|ol|li|blockquote|code|pre|hr|a)\b/i;
+      const RICH_FORMATTING_RE = /<(h[2-4]|strong|b|em|i|u|s|del|mark|ul|ol|li|blockquote|code|pre|hr|a)\b/i;
+
+      function isRichHtmlContent(val) {
+        return RICH_TAG_DETECT_RE.test(String(val || ''));
+      }
+
+      function sanitizeRichHtml(rawHtml) {
+        const str = String(rawHtml || '');
+        if (!str.trim()) return '';
+        const tpl = document.createElement('template');
+        tpl.innerHTML = str;
+        const allowed = new Set([
+          'P', 'DIV', 'BR', 'H2', 'H3', 'H4', 'STRONG', 'EM', 'U', 'S',
+          'MARK', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE', 'HR', 'A'
+        ]);
+        const renameMap = { B: 'STRONG', I: 'EM', DEL: 'S', STRIKE: 'S', H1: 'H2', H5: 'H4', H6: 'H4' };
+
+        const cleanNode = (node) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            return document.createTextNode(node.nodeValue || '');
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) return null;
+          let tag = node.tagName.toUpperCase();
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED') {
+            return null;
+          }
+          if (renameMap[tag]) tag = renameMap[tag];
+          if (!allowed.has(tag)) {
+            const frag = document.createDocumentFragment();
+            Array.from(node.childNodes).forEach(ch => {
+              const cleaned = cleanNode(ch);
+              if (cleaned) frag.appendChild(cleaned);
+            });
+            return frag;
+          }
+          const out = document.createElement(tag.toLowerCase());
+          if (tag === 'A') {
+            const href = String(node.getAttribute('href') || '').trim();
+            if (/^(https?:|mailto:)/i.test(href)) {
+              out.setAttribute('href', href);
+              out.setAttribute('target', '_blank');
+              out.setAttribute('rel', 'noopener noreferrer');
+            } else {
+              const frag = document.createDocumentFragment();
+              Array.from(node.childNodes).forEach(ch => {
+                const cleaned = cleanNode(ch);
+                if (cleaned) frag.appendChild(cleaned);
+              });
+              return frag;
+            }
+          }
+          if (tag !== 'BR' && tag !== 'HR') {
+            Array.from(node.childNodes).forEach(ch => {
+              const cleaned = cleanNode(ch);
+              if (cleaned) out.appendChild(cleaned);
+            });
+          }
+          return out;
+        };
+
+        const container = document.createElement('div');
+        Array.from(tpl.content.childNodes).forEach(ch => {
+          const cleaned = cleanNode(ch);
+          if (cleaned) container.appendChild(cleaned);
+        });
+        return container.innerHTML.trim();
+      }
+
+      function plainTextToRichHtml(text) {
+        const raw = String(text || '');
+        if (!raw.trim()) return '';
+        if (isRichHtmlContent(raw)) return sanitizeRichHtml(raw);
+        return raw.split(/\r?\n/).map(line => (
+          line.length ? `<p>${esc(line)}</p>` : '<p><br></p>'
+        )).join('');
+      }
+
+      function richHtmlToPlainText(val) {
+        const raw = String(val || '');
+        if (!raw) return '';
+        if (!isRichHtmlContent(raw)) return raw;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = sanitizeRichHtml(raw);
+        const lines = [];
+        const walk = (node, listKind = null, listIdx = { n: 0 }) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            lines.push(node.nodeValue || '');
+            return;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          const tag = node.tagName.toUpperCase();
+          if (tag === 'BR') { lines.push('\n'); return; }
+          if (tag === 'HR') { lines.push('\n---\n'); return; }
+          const isBlock = ['P', 'DIV', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'PRE'].includes(tag);
+          if (tag === 'UL' || tag === 'OL') {
+            const counter = { n: 0 };
+            if (lines.length && !lines[lines.length - 1].endsWith('\n')) lines.push('\n');
+            Array.from(node.childNodes).forEach(ch => walk(ch, tag, counter));
+            if (lines.length && !lines[lines.length - 1].endsWith('\n')) lines.push('\n');
+            return;
+          }
+          if (tag === 'LI') {
+            listIdx.n += 1;
+            const prefix = listKind === 'OL' ? `${listIdx.n}. ` : '• ';
+            lines.push(prefix);
+            Array.from(node.childNodes).forEach(ch => walk(ch, null, listIdx));
+            lines.push('\n');
+            return;
+          }
+          if (isBlock && lines.length && !lines[lines.length - 1].endsWith('\n')) lines.push('\n');
+          Array.from(node.childNodes).forEach(ch => walk(ch, listKind, listIdx));
+          if (isBlock) lines.push('\n');
+        };
+        Array.from(tpl.content.childNodes).forEach(ch => walk(ch));
+        return lines.join('').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      }
+
+      function renderRichTextHtml(val, emptyText = '') {
+        const raw = String(val || '');
+        const plain = richHtmlToPlainText(raw).trim();
+        if (!plain) {
+          return emptyText ? `<span class="rich-placeholder">${esc(emptyText)}</span>` : '';
+        }
+        if (isRichHtmlContent(raw)) {
+          return sanitizeRichHtml(raw);
+        }
+        return raw.split(/\r?\n/).map(line => (
+          line.length ? `<p>${esc(line)}</p>` : '<p><br></p>'
+        )).join('');
+      }
+
+      function serializeRichEditorContent(editorBody) {
+        if (!editorBody) return '';
+        const clean = sanitizeRichHtml(editorBody.innerHTML);
+        const plain = richHtmlToPlainText(clean).trim();
+        if (!plain) return '';
+        if (RICH_FORMATTING_RE.test(clean)) return clean;
+        return plain;
+      }
+
+      function toggleRichInlineTag(editorBody, tagName) {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0) return;
+        const range = sel.getRangeAt(0);
+        if (!editorBody.contains(range.commonAncestorContainer)) return;
+        const upper = tagName.toUpperCase();
+        let anc = range.commonAncestorContainer;
+        if (anc.nodeType === Node.TEXT_NODE) anc = anc.parentNode;
+        const existing = anc && anc.closest ? anc.closest(tagName.toLowerCase()) : null;
+        if (existing && editorBody.contains(existing)) {
+          const parent = existing.parentNode;
+          const frag = document.createDocumentFragment();
+          let lastMoved = null;
+          while (existing.firstChild) {
+            lastMoved = existing.firstChild;
+            frag.appendChild(existing.firstChild);
+          }
+          parent.replaceChild(frag, existing);
+          if (lastMoved) {
+            const nextRange = document.createRange();
+            nextRange.setStartAfter(lastMoved);
+            nextRange.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(nextRange);
+          }
+          return;
+        }
+        if (range.collapsed) {
+          const el = document.createElement(tagName.toLowerCase());
+          const zwsp = document.createTextNode('\u200b');
+          el.appendChild(zwsp);
+          range.insertNode(el);
+          const nextRange = document.createRange();
+          nextRange.setStart(zwsp, 1);
+          nextRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(nextRange);
+          return;
+        }
+        const el = document.createElement(tagName.toLowerCase());
+        try {
+          range.surroundContents(el);
+        } catch (_) {
+          const extracted = range.extractContents();
+          el.appendChild(extracted);
+          range.insertNode(el);
+        }
+        const nextRange = document.createRange();
+        nextRange.selectNodeContents(el);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      }
+
+      function toggleRichBlockTag(editorBody, tagName) {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0) return;
+        let anc = sel.anchorNode;
+        if (anc && anc.nodeType === Node.TEXT_NODE) anc = anc.parentNode;
+        const curBlock = anc && anc.closest ? anc.closest(tagName.toLowerCase()) : null;
+        const target = (curBlock && editorBody.contains(curBlock)) ? 'P' : tagName.toUpperCase();
+        try { document.execCommand('formatBlock', false, `<${target}>`); } catch (_) {
+          try { document.execCommand('formatBlock', false, target); } catch (__) {}
+        }
+      }
+
+      function placeCaretAtPoint(editorBody, clientX, clientY) {
+        if (!editorBody || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return false;
+        let range = null;
+        if (document.caretRangeFromPoint) {
+          range = document.caretRangeFromPoint(clientX, clientY);
+        } else if (document.caretPositionFromPoint) {
+          const pos = document.caretPositionFromPoint(clientX, clientY);
+          if (pos && pos.offsetNode) {
+            range = document.createRange();
+            range.setStart(pos.offsetNode, pos.offset);
+            range.collapse(true);
+          }
+        }
+        if (range && editorBody.contains(range.startContainer)) {
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(range);
+            return true;
+          }
+        }
+        return false;
+      }
+
       function wireDoubleTapEdit(el, onTrigger) {
         if (!el || typeof onTrigger !== 'function') return;
         let lastTriggerAt = 0;
@@ -13812,96 +14510,396 @@ ${domainRule}
 
       function activateInlineAutoSaveEditor(displayEl, opts = {}) {
         if (!displayEl || !displayEl.parentNode || displayEl.dataset.editing === '1') return;
-        const multiline = Boolean(opts.multiline);
+        // Commit any other open inline editor cleanly before opening this one
+        flushActiveInlineEditor(true);
+
+        const isRich = Boolean(opts.rich);
+        const multiline = Boolean(opts.multiline) || isRich;
         const allowEmpty = Boolean(opts.allowEmpty);
         const initialVal = String(opts.getValue ? opts.getValue() : (displayEl.textContent || ''));
         const placeholder = String(opts.placeholder || '');
         const emptyText = String(opts.emptyText || '');
         const maxLength = Number(opts.maxLength) || 0;
         const onSave = opts.onSave;
+        const triggerEvent = opts.triggerEvent || null;
+        const sheet = displayEl.closest('.modal-sheet');
+        const prevSheetScroll = sheet ? sheet.scrollTop : 0;
+        const prevWinY = window.scrollY;
+        const prevWinX = window.scrollX;
 
-        const editor = document.createElement(multiline ? 'textarea' : 'input');
-        if (!multiline) editor.type = 'text';
-        if (maxLength > 0) editor.maxLength = maxLength;
-        if (opts.editorId) editor.id = opts.editorId;
-        editor.className = multiline ? 'textarea textarea-autogrow' : (opts.inputClass || 'inline-edit-title');
-        editor.placeholder = placeholder;
-        editor.value = initialVal;
-        if (multiline) editor.rows = 1;
+        const restoreScroll = (targetScroll, winX, winY) => {
+          if (sheet && sheet.scrollTop !== targetScroll) sheet.scrollTop = targetScroll;
+          if (window.scrollY !== winY || window.scrollX !== winX) window.scrollTo(winX, winY);
+        };
+
+        let wrapperEl = null;
+        let focusEl = null;
+        let getCurrentVal = null;
+
+        if (isRich) {
+          wrapperEl = document.createElement('div');
+          wrapperEl.className = 'rich-editor-shell';
+          wrapperEl.innerHTML = `
+            <div class="rich-toolbar" role="toolbar" aria-label="富文本格式工具栏">
+              <button type="button" class="rich-tool-btn" data-rt="h2" title="大标题 (## 空格)">H2</button>
+              <button type="button" class="rich-tool-btn" data-rt="h3" title="小标题 (# 空格)">H3</button>
+              <span class="rich-tool-sep"></span>
+              <button type="button" class="rich-tool-btn" data-rt="bold" title="加粗 (Ctrl+B)"><strong>B</strong></button>
+              <button type="button" class="rich-tool-btn" data-rt="italic" title="斜体 (Ctrl+I)"><em>I</em></button>
+              <button type="button" class="rich-tool-btn" data-rt="strike" title="删除线"><s>S</s></button>
+              <button type="button" class="rich-tool-btn" data-rt="mark" title="高亮标记"><mark style="padding:0 3px;border-radius:3px;">亮</mark></button>
+              <span class="rich-tool-sep"></span>
+              <button type="button" class="rich-tool-btn" data-rt="ul" title="无序列表 (- 空格)">• 列表</button>
+              <button type="button" class="rich-tool-btn" data-rt="ol" title="有序列表 (1. 空格)">1. 列表</button>
+              <button type="button" class="rich-tool-btn" data-rt="quote" title="引用 (> 空格)">❝</button>
+              <button type="button" class="rich-tool-btn" data-rt="code" title="行内代码">&lt;/&gt;</button>
+              <button type="button" class="rich-tool-btn" data-rt="hr" title="分割线 (--- 回车)">—</button>
+              <button type="button" class="rich-tool-btn" data-rt="clear" title="清除格式">清</button>
+              <button type="button" class="rich-tool-btn" data-rt="done" style="margin-left:auto;color:var(--sage);" title="完成编辑 (Ctrl+Enter)">完成</button>
+            </div>
+            <div class="rich-editor-body rich-content" contenteditable="true" spellcheck="false" data-placeholder="${esc(placeholder || '输入详细内容，支持 # 标题、- 列表、> 引用等')}"></div>
+            <div class="rich-editor-footer">
+              <span>富文本 · 输入自动保存 · 切窗口不退出 · 点外部退出</span>
+              <span>Esc 撤销</span>
+            </div>
+          `;
+          const bodyEl = wrapperEl.querySelector('.rich-editor-body');
+          if (opts.editorId) bodyEl.id = opts.editorId;
+          bodyEl.innerHTML = plainTextToRichHtml(initialVal);
+          focusEl = bodyEl;
+          getCurrentVal = () => serializeRichEditorContent(bodyEl);
+        } else {
+          const editor = document.createElement(multiline ? 'textarea' : 'input');
+          if (!multiline) editor.type = 'text';
+          if (maxLength > 0) editor.maxLength = maxLength;
+          if (opts.editorId) editor.id = opts.editorId;
+          editor.className = multiline ? 'textarea textarea-autogrow' : (opts.inputClass || 'inline-edit-title');
+          editor.placeholder = placeholder;
+          editor.value = initialVal;
+          if (multiline) editor.rows = 1;
+          wrapperEl = editor;
+          focusEl = editor;
+          getCurrentVal = () => editor.value;
+        }
 
         displayEl.dataset.editing = '1';
         displayEl.classList.add('hidden');
-        displayEl.parentNode.insertBefore(editor, displayEl.nextSibling);
+        displayEl.parentNode.insertBefore(wrapperEl, displayEl.nextSibling);
 
-        if (multiline) {
-          autoGrowTextarea(editor);
-          requestAnimationFrame(() => autoGrowTextarea(editor));
+        if (!isRich && multiline) {
+          autoGrowTextarea(focusEl);
+          requestAnimationFrame(() => {
+            autoGrowTextarea(focusEl);
+            restoreScroll(prevSheetScroll, prevWinX, prevWinY);
+          });
         }
-        editor.focus();
-        if (!multiline) {
-          try { editor.setSelectionRange(editor.value.length, editor.value.length); } catch {}
+
+        try { focusEl.focus({ preventScroll: true }); } catch (_) { focusEl.focus(); }
+        if (isRich) {
+          const pt = triggerEvent && triggerEvent.changedTouches && triggerEvent.changedTouches[0]
+            ? triggerEvent.changedTouches[0]
+            : triggerEvent;
+          const placed = pt && placeCaretAtPoint(focusEl, pt.clientX, pt.clientY);
+          if (!placed) {
+            const sel = window.getSelection();
+            const r = document.createRange();
+            r.selectNodeContents(focusEl);
+            r.collapse(false);
+            if (sel) { sel.removeAllRanges(); sel.addRange(r); }
+          }
+        } else if (!multiline) {
+          try { focusEl.setSelectionRange(focusEl.value.length, focusEl.value.length); } catch {}
         }
+        restoreScroll(prevSheetScroll, prevWinX, prevWinY);
+        requestAnimationFrame(() => restoreScroll(prevSheetScroll, prevWinX, prevWinY));
 
         let lastSavedVal = initialVal;
         let debounceTimer = null;
         let closed = false;
 
+        const normalizeVal = (val) => {
+          const str = String(val || '');
+          const trimmed = isRich ? str.trim() : str.trim();
+          const plainCheck = isRich ? richHtmlToPlainText(trimmed).trim() : trimmed;
+          return { trimmed, plainCheck };
+        };
+
         const persistIfChanged = (val, isFinal) => {
-          const trimmed = val.trim();
-          if (!allowEmpty && !trimmed) {
+          const { trimmed, plainCheck } = normalizeVal(val);
+          if (!allowEmpty && !plainCheck) {
             if (isFinal) showToast(opts.emptyError || '内容不能为空');
             return lastSavedVal;
           }
-          const normalized = maxLength > 0 ? trimmed.slice(0, maxLength) : trimmed;
-          if (normalized !== lastSavedVal.trim()) {
+          const normalized = (!isRich && maxLength > 0) ? trimmed.slice(0, maxLength) : trimmed;
+          if (normalized !== String(lastSavedVal || '').trim()) {
             lastSavedVal = normalized;
             if (typeof onSave === 'function') onSave(normalized, { isFinal });
           }
           return lastSavedVal;
         };
 
-        editor.addEventListener('input', () => {
-          if (multiline) autoGrowTextarea(editor);
+        const scheduleAutoSave = () => {
           clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => {
-            if (!closed) persistIfChanged(editor.value, false);
+            if (!closed) persistIfChanged(getCurrentVal(), false);
           }, 650);
+        };
+
+        const updateRichToolbarState = () => {
+          if (!isRich || closed) return;
+          const sel = window.getSelection();
+          let anc = sel && sel.anchorNode;
+          if (anc && anc.nodeType === Node.TEXT_NODE) anc = anc.parentNode;
+          const inside = anc && focusEl.contains(anc);
+          const qCmd = (c) => { try { return Boolean(inside && document.queryCommandState(c)); } catch { return false; } };
+          const hasTag = (t) => Boolean(inside && anc.closest && anc.closest(t) && focusEl.contains(anc.closest(t)));
+          const activeMap = {
+            h2: hasTag('h2'),
+            h3: hasTag('h3'),
+            bold: qCmd('bold') || hasTag('strong'),
+            italic: qCmd('italic') || hasTag('em'),
+            strike: qCmd('strikeThrough') || hasTag('s'),
+            mark: hasTag('mark'),
+            ul: qCmd('insertUnorderedList') || hasTag('ul'),
+            ol: qCmd('insertOrderedList') || hasTag('ol'),
+            quote: hasTag('blockquote'),
+            code: hasTag('code')
+          };
+          wrapperEl.querySelectorAll('.rich-tool-btn[data-rt]').forEach(btn => {
+            const k = btn.getAttribute('data-rt');
+            if (k in activeMap) btn.classList.toggle('is-active', Boolean(activeMap[k]));
+          });
+        };
+
+        if (isRich) {
+          const toolbar = wrapperEl.querySelector('.rich-toolbar');
+          toolbar.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.rich-tool-btn')) e.preventDefault();
+          });
+          toolbar.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.rich-tool-btn')) e.preventDefault();
+          });
+          toolbar.addEventListener('click', (e) => {
+            const btn = e.target.closest('.rich-tool-btn[data-rt]');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const act = btn.getAttribute('data-rt');
+            if (act === 'done') {
+              finish(true);
+              return;
+            }
+            const curScroll = sheet ? sheet.scrollTop : 0;
+            const curWinX = window.scrollX;
+            const curWinY = window.scrollY;
+            try { focusEl.focus({ preventScroll: true }); } catch (_) { focusEl.focus(); }
+            if (act === 'h2') toggleRichBlockTag(focusEl, 'H2');
+            else if (act === 'h3') toggleRichBlockTag(focusEl, 'H3');
+            else if (act === 'bold') document.execCommand('bold', false);
+            else if (act === 'italic') document.execCommand('italic', false);
+            else if (act === 'strike') document.execCommand('strikeThrough', false);
+            else if (act === 'mark') toggleRichInlineTag(focusEl, 'mark');
+            else if (act === 'ul') document.execCommand('insertUnorderedList', false);
+            else if (act === 'ol') document.execCommand('insertOrderedList', false);
+            else if (act === 'quote') toggleRichBlockTag(focusEl, 'BLOCKQUOTE');
+            else if (act === 'code') toggleRichInlineTag(focusEl, 'code');
+            else if (act === 'hr') document.execCommand('insertHorizontalRule', false);
+            else if (act === 'clear') {
+              document.execCommand('removeFormat', false);
+              try { document.execCommand('formatBlock', false, '<P>'); } catch (_) {}
+            }
+            restoreScroll(curScroll, curWinX, curWinY);
+            updateRichToolbarState();
+            scheduleAutoSave();
+          });
+
+          // Clean paste handler (strips ugly external styles, keeps semantic rich structure)
+          focusEl.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const curScroll = sheet ? sheet.scrollTop : 0;
+            const curWinX = window.scrollX;
+            const curWinY = window.scrollY;
+            const htmlClip = e.clipboardData ? e.clipboardData.getData('text/html') : '';
+            const textClip = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+            if (htmlClip && isRichHtmlContent(htmlClip)) {
+              const cleaned = sanitizeRichHtml(htmlClip);
+              if (cleaned) {
+                document.execCommand('insertHTML', false, cleaned);
+              }
+            } else if (textClip) {
+              const lines = textClip.split(/\r?\n/);
+              const htmlInsert = lines.length > 1
+                ? lines.map(l => esc(l)).join('<br>')
+                : esc(textClip);
+              document.execCommand('insertHTML', false, htmlInsert);
+            }
+            restoreScroll(curScroll, curWinX, curWinY);
+            scheduleAutoSave();
+          });
+        }
+
+        focusEl.addEventListener('input', () => {
+          if (!isRich && multiline) autoGrowTextarea(focusEl);
+          scheduleAutoSave();
         });
+
+        // Stay in edit mode on blur / window switch, only flush silent auto-save!
+        const flushSilentOnBlur = () => {
+          if (closed) return;
+          clearTimeout(debounceTimer);
+          persistIfChanged(getCurrentVal(), false);
+        };
+        focusEl.addEventListener('blur', flushSilentOnBlur);
+        const onVisibilityHide = () => {
+          if (document.visibilityState === 'hidden') flushSilentOnBlur();
+        };
+        document.addEventListener('visibilitychange', onVisibilityHide);
+        window.addEventListener('blur', flushSilentOnBlur);
+
+        // Exit edit mode ONLY when user manually clicks/taps outside the editor wrapper (ignoring scrollbar drag & touch scroll!)
+        let outsideDown = null;
+        const isModalScrollbarHit = (e) => {
+          if (!sheet || e.target !== sheet) return false;
+          const rect = sheet.getBoundingClientRect();
+          return (e.clientX >= rect.left + sheet.clientWidth) || (e.clientY >= rect.top + sheet.clientHeight);
+        };
+        const onOutsidePointerDown = (e) => {
+          if (closed) return;
+          if (wrapperEl.contains(e.target) || isModalScrollbarHit(e)) {
+            outsideDown = null;
+            return;
+          }
+          outsideDown = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+        };
+        const onOutsidePointerUp = (e) => {
+          if (closed || !outsideDown || e.pointerId !== outsideDown.pointerId) return;
+          const dist = Math.hypot(e.clientX - outsideDown.x, e.clientY - outsideDown.y);
+          outsideDown = null;
+          if (dist <= 10 && !wrapperEl.contains(e.target) && !isModalScrollbarHit(e)) {
+            finish(true);
+          }
+        };
+        document.addEventListener('pointerdown', onOutsidePointerDown, true);
+        document.addEventListener('pointerup', onOutsidePointerUp, true);
+
+        const onSelChange = () => { if (isRich) updateRichToolbarState(); };
+        if (isRich) document.addEventListener('selectionchange', onSelChange);
 
         const finish = (commit) => {
           if (closed) return;
           closed = true;
           clearTimeout(debounceTimer);
+          document.removeEventListener('pointerdown', onOutsidePointerDown, true);
+          document.removeEventListener('pointerup', onOutsidePointerUp, true);
+          document.removeEventListener('visibilitychange', onVisibilityHide);
+          window.removeEventListener('blur', flushSilentOnBlur);
+          if (isRich) document.removeEventListener('selectionchange', onSelChange);
+          if (activeInlineEditorController && activeInlineEditorController.finish === finish) {
+            activeInlineEditorController = null;
+          }
+
+          const exitSheetScroll = sheet ? sheet.scrollTop : 0;
+          const exitWinX = window.scrollX;
+          const exitWinY = window.scrollY;
+
           let finalVal = initialVal;
           if (commit) {
-            finalVal = persistIfChanged(editor.value, true);
-          } else if (lastSavedVal !== initialVal) {
+            finalVal = persistIfChanged(getCurrentVal(), true);
+          } else if (String(lastSavedVal || '') !== String(initialVal || '')) {
             lastSavedVal = initialVal;
-            if (typeof onSave === 'function') onSave(initialVal.trim(), { isFinal: true, reverted: true });
+            if (typeof onSave === 'function') onSave(String(initialVal || '').trim(), { isFinal: true, reverted: true });
             finalVal = initialVal;
           }
-          editor.remove();
+          wrapperEl.remove();
           displayEl.dataset.editing = '';
           if (typeof opts.renderDisplay === 'function') {
             opts.renderDisplay(displayEl, finalVal);
+          } else if (isRich) {
+            displayEl.innerHTML = renderRichTextHtml(finalVal, emptyText);
           } else {
             displayEl.textContent = finalVal || emptyText;
           }
           displayEl.classList.remove('hidden');
+          restoreScroll(exitSheetScroll, exitWinX, exitWinY);
+          requestAnimationFrame(() => restoreScroll(exitSheetScroll, exitWinX, exitWinY));
         };
 
-        editor.addEventListener('blur', () => finish(true));
-        editor.addEventListener('keydown', (e) => {
+        activeInlineEditorController = { finish, displayEl, wrapperEl };
+
+        focusEl.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
             finish(false);
-          } else if (!multiline && e.key === 'Enter') {
+            return;
+          }
+          if (!multiline && e.key === 'Enter') {
             e.preventDefault();
             finish(true);
-          } else if (multiline && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            return;
+          }
+          if (multiline && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             finish(true);
+            return;
+          }
+          if (!isRich) return;
+
+          // Rich-text keyboard shortcuts: Tab/Shift+Tab indent in lists, and Markdown prefix shortcuts on Space / --- Enter
+          if (e.key === 'Tab') {
+            const sel = window.getSelection();
+            let anc = sel && sel.anchorNode;
+            if (anc && anc.nodeType === Node.TEXT_NODE) anc = anc.parentNode;
+            if (anc && anc.closest && anc.closest('li')) {
+              e.preventDefault();
+              document.execCommand(e.shiftKey ? 'outdent' : 'indent', false);
+              scheduleAutoSave();
+            }
+            return;
+          }
+
+          if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const sel = window.getSelection();
+            if (sel && sel.isCollapsed && sel.anchorNode && sel.anchorNode.nodeType === Node.TEXT_NODE) {
+              const txtNode = sel.anchorNode;
+              const before = (txtNode.nodeValue || '').slice(0, sel.anchorOffset);
+              const cmdMap = {
+                '##': () => toggleRichBlockTag(focusEl, 'H2'),
+                '###': () => toggleRichBlockTag(focusEl, 'H3'),
+                '#': () => toggleRichBlockTag(focusEl, 'H3'),
+                '-': () => document.execCommand('insertUnorderedList', false),
+                '*': () => document.execCommand('insertUnorderedList', false),
+                '1.': () => document.execCommand('insertOrderedList', false),
+                '>': () => toggleRichBlockTag(focusEl, 'BLOCKQUOTE')
+              };
+              if (cmdMap[before]) {
+                e.preventDefault();
+                const delRange = document.createRange();
+                delRange.setStart(txtNode, 0);
+                delRange.setEnd(txtNode, sel.anchorOffset);
+                sel.removeAllRanges();
+                sel.addRange(delRange);
+                document.execCommand('delete', false);
+                cmdMap[before]();
+                updateRichToolbarState();
+                scheduleAutoSave();
+              }
+            }
+            return;
+          }
+
+          if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            const sel = window.getSelection();
+            if (sel && sel.isCollapsed && sel.anchorNode && sel.anchorNode.nodeType === Node.TEXT_NODE) {
+              const txtNode = sel.anchorNode;
+              const line = (txtNode.nodeValue || '').trim();
+              if (line === '---' && sel.anchorOffset >= 3) {
+                e.preventDefault();
+                txtNode.nodeValue = '';
+                document.execCommand('insertHorizontalRule', false);
+                scheduleAutoSave();
+              }
+            }
           }
         });
       }
@@ -14095,7 +15093,7 @@ ${domainRule}
                 <span style="display:inline-flex;flex-shrink:0;">${ICONS.chevronRight}</span>
               </summary>
               <div style="margin-top:9px;padding-top:9px;border-top:1px dashed rgba(199,178,153,0.6);">
-                <p id="obs-raw-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13.5px;line-height:1.65;color:${node.raw_problem ? 'var(--ink)' : 'var(--ink-muted)'};white-space:pre-wrap;">${esc(node.raw_problem || '双击填写详细描述')}</p>
+                <div id="obs-raw-display" class="inline-dbl-editable rich-content" title="双击富文本编辑" style="padding:2px 4px;margin:-2px -4px;">${renderRichTextHtml(node.raw_problem, '双击填写详细描述')}</div>
               </div>
             </details>
 
@@ -14152,7 +15150,7 @@ ${domainRule}
               `}
             </div>
           </div>
-        `);
+        `, { wide: true });
 
         const closeBtn = document.getElementById('m-close');
         if (closeBtn) closeBtn.onclick = closeCurrentModal;
@@ -14178,17 +15176,17 @@ ${domainRule}
         }
         const obsRawEl = document.getElementById('obs-raw-display');
         if (obsRawEl) {
-          wireDoubleTapEdit(obsRawEl, () => {
+          wireDoubleTapEdit(obsRawEl, (ev) => {
             activateInlineAutoSaveEditor(obsRawEl, {
               editorId: 'obs-ed-detail',
-              multiline: true,
+              rich: true,
               allowEmpty: true,
-              placeholder: '现象、案例或来源',
+              placeholder: '现象、案例或来源（支持富文本与 # / - / > 快捷输入）',
               emptyText: '双击填写详细描述',
+              triggerEvent: ev,
               getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).raw_problem || '',
               renderDisplay: (el, val) => {
-                el.textContent = val || '双击填写详细描述';
-                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+                el.innerHTML = renderRichTextHtml(val, '双击填写详细描述');
               },
               onSave: (val) => {
                 const cur = state.forestNodes.find(x => x.id === node.id) || node;
@@ -14278,7 +15276,7 @@ ${domainRule}
         document.getElementById('obs-to-card').onclick = () => {
           const latest = state.forestNodes.find(x => x.id === node.id) || node;
           const root = getRootProblemForNode(latest.id);
-          state.capture.front = `${root ? `【围绕：${root.short_title}】\n` : ''}${latest.raw_problem}`;
+          state.capture.front = `${root ? `【围绕：${root.short_title}】\n` : ''}${richHtmlToPlainText(latest.raw_problem)}`;
           state.capture.anchor = '';
           state.capture.evoInit = latest.short_title;
           state.capture.domainTag = '';
@@ -14399,7 +15397,7 @@ ${domainRule}
               </summary>
               <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:7px;">
                 <div>
-                  <p id="clr-raw-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13.5px;line-height:1.62;color:${node.raw_problem ? 'var(--ink)' : 'var(--ink-muted)'};white-space:pre-wrap;">${esc(node.raw_problem || '双击填写问题描述')}</p>
+                  <div id="clr-raw-display" class="inline-dbl-editable rich-content" title="双击富文本编辑" style="padding:2px 4px;margin:-2px -4px;">${renderRichTextHtml(node.raw_problem, '双击填写问题描述')}</div>
                 </div>
                 ${node.refined_problem ? `
                   <div style="padding-top:6px;border-top:1px solid var(--border-soft);">
@@ -14558,7 +15556,7 @@ ${domainRule}
               </details>
             ` : ''}
           </div>
-        `);
+        `, { wide: true });
 
         const clrCloseBtn = document.getElementById('m-close');
         if (clrCloseBtn) clrCloseBtn.onclick = closeCurrentModal;
@@ -14585,17 +15583,17 @@ ${domainRule}
         }
         const clrRawEl = document.getElementById('clr-raw-display');
         if (clrRawEl) {
-          wireDoubleTapEdit(clrRawEl, () => {
+          wireDoubleTapEdit(clrRawEl, (ev) => {
             activateInlineAutoSaveEditor(clrRawEl, {
               editorId: 'clr-edit-raw',
-              multiline: true,
+              rich: true,
               allowEmpty: true,
-              placeholder: '输入问题描述',
+              placeholder: '输入问题描述（支持富文本与 # / - / > 快捷输入）',
               emptyText: '双击填写问题描述',
+              triggerEvent: ev,
               getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).raw_problem || '',
               renderDisplay: (el, val) => {
-                el.textContent = val || '双击填写问题描述';
-                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+                el.innerHTML = renderRichTextHtml(val, '双击填写问题描述');
               },
               onSave: (val) => {
                 const cur = state.forestNodes.find(x => x.id === node.id) || node;
@@ -15265,7 +16263,7 @@ ${domainRule}
               </summary>
               <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px;">
                 <div>
-                  <p id="nd-raw-display" class="inline-dbl-editable" title="双击编辑" style="margin:0;font-size:13.5px;line-height:1.62;color:${node.raw_problem ? 'var(--ink)' : 'var(--ink-muted)'};white-space:pre-wrap;">${esc(node.raw_problem || '双击填写问题描述')}</p>
+                  <div id="nd-raw-display" class="inline-dbl-editable rich-content" title="双击富文本编辑" style="padding:2px 4px;margin:-2px -4px;">${renderRichTextHtml(node.raw_problem, '双击填写问题描述')}</div>
                 </div>
                 ${node.refined_problem ? `
                   <div style="padding-top:8px;border-top:1px solid var(--border-soft);">
@@ -15406,7 +16404,7 @@ ${domainRule}
               `}
             </div>
           </div>
-        `);
+        `, { wide: true });
 
         const ndCloseBtn = document.getElementById('m-close');
         if (ndCloseBtn) ndCloseBtn.onclick = closeCurrentModal;
@@ -15433,17 +16431,17 @@ ${domainRule}
         }
         const ndRawEl = document.getElementById('nd-raw-display');
         if (ndRawEl) {
-          wireDoubleTapEdit(ndRawEl, () => {
+          wireDoubleTapEdit(ndRawEl, (ev) => {
             activateInlineAutoSaveEditor(ndRawEl, {
               editorId: 'nd-meta-raw',
-              multiline: true,
+              rich: true,
               allowEmpty: true,
-              placeholder: '输入问题描述',
+              placeholder: '输入问题描述（支持富文本与 # / - / > 快捷输入）',
               emptyText: '双击填写问题描述',
+              triggerEvent: ev,
               getValue: () => (state.forestNodes.find(x => x.id === node.id) || node).raw_problem || '',
               renderDisplay: (el, val) => {
-                el.textContent = val || '双击填写问题描述';
-                el.style.color = val ? 'var(--ink)' : 'var(--ink-muted)';
+                el.innerHTML = renderRichTextHtml(val, '双击填写问题描述');
               },
               onSave: (val) => {
                 const cur = state.forestNodes.find(x => x.id === node.id) || node;
@@ -16831,7 +17829,7 @@ ${domainRule}
               </button>
             </div>
           </div>
-        `);
+        `, { wide: true });
 
         document.getElementById('m-close').onclick = closeModal;
         document.querySelectorAll('[data-card-jump-fnode]').forEach(btn => {
@@ -16950,7 +17948,7 @@ ${domainRule}
               </button>
             </div>
           </div>
-        `);
+        `, { wide: true });
 
         const domInput = document.getElementById('ed-domain');
         const pillsBox = document.getElementById('ed-dom-pills');
